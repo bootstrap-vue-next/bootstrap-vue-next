@@ -159,9 +159,9 @@ to render modals in-place if needed.
 
 ### Modal sizing
 
-Modals have three optional sizes, available via the prop `size`. These sizes kick in at certain
+Modals have four optional sizes, available via the prop `size`. These sizes kick in at certain
 breakpoints to avoid horizontal scrollbars on narrower viewports. Valid optional sizes are `sm`,
-`lg`, and `xl`.
+`lg`, `xl`, and `xxl`. The `xxl` size needs Bootstrap 5.3.9 or later.
 
 <<< DEMO ./demo/ModalSizes.vue
 

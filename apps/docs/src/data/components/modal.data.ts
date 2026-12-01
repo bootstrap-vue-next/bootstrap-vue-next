@@ -47,8 +47,9 @@ export default {
         ...pick(
           buildCommonProps({
             size: {
-              type: "Size | 'xl'",
-              description: "Sets the modal's width. Options: 'sm', 'lg', or 'xl'",
+              type: "Size | 'xl' | 'xxl'",
+              description:
+                "Sets the modal's width. Options: 'sm', 'lg', 'xl' or 'xxl' ('xxl' needs Bootstrap 5.3.9 or later)",
             },
             titleTag: {
               default: 'h5',
