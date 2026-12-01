@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/bootstrap-vue-next/bootstrap-vue-next/compare/bootstrapvuenext-v1.3.0...bootstrapvuenext-v1.4.0) (2026-12-01)
+
+
+### Features
+
+* **BModal:** allow size="xxl" (Bootstrap 5.3.9 .modal-xxl) ([#3391](https://github.com/bootstrap-vue-next/bootstrap-vue-next/issues/3391)) ([c0ffc0d](https://github.com/bootstrap-vue-next/bootstrap-vue-next/commit/c0ffc0de9a5d6814898ec0a7ea940414c2aa53ef))
+
 ## [1.3.0](https://github.com/bootstrap-vue-next/bootstrap-vue-next/compare/bootstrapvuenext-v1.2.5...bootstrapvuenext-v1.3.0) (2026-11-24)
 
 
