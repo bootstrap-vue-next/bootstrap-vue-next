@@ -1370,6 +1370,15 @@ describe('modal', () => {
       const $dialog = wrapper.find('.modal-dialog')
       expect($dialog.classes()).toContain('modal-xl')
     })
+
+    it('adds modal-xxl class for size xxl', () => {
+      const wrapper = mount(BModal, {
+        global: {stubs: {teleport: true}, plugins: [createBootstrap()]},
+        props: {size: 'xxl'},
+      })
+      const $dialog = wrapper.find('.modal-dialog')
+      expect($dialog.classes()).toContain('modal-xxl')
+    })
   })
 
   describe('exposed methods', () => {

@@ -1666,7 +1666,7 @@ export interface BModalProps extends TeleporterProps, ShowHideProps {
   okTitle?: string
   okVariant?: ButtonVariant | null
   scrollable?: boolean
-  size?: Size | 'xl'
+  size?: Size | 'xl' | 'xxl'
   title?: string
   titleClass?: ClassValue
   titleVisuallyHidden?: boolean
