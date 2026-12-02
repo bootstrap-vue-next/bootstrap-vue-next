@@ -200,6 +200,14 @@ in this situation.
 Additionally, do not rely solely on `hover` as the trigger for your popovers, as
 this will make them impossible to trigger for keyboard users.
 
+### Dismissing with the Esc key
+
+Pressing <kbd>Esc</kbd> closes an open popover wherever keyboard focus is, as
+[WCAG 1.4.13 (Content on Hover or Focus)](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)
+requires. If focus was inside the popover, it returns to the trigger. Inside
+a modal, the first <kbd>Esc</kbd> closes the popover and the next closes the modal. The `esc` event
+is cancelable, and `no-auto-close` or `manual` turn this off.
+
 ### Content Considerations
 
 The content displayed in popovers is tied to the trigger element with the `aria-describedby`

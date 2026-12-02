@@ -397,7 +397,10 @@ const localToggle = (e: Event) => {
   }
 }
 
+// Set while Escape returns focus to the trigger, so the focus trigger doesn't reopen the popover
+let restoringFocus = false
 const localShow = () => {
+  if (restoringFocus) return
   show()
 }
 
@@ -484,6 +487,43 @@ onClickOutside(
   {ignore: [triggerElement]}
 )
 
+// Escape dismisses the popover or tooltip (WCAG 1.4.13, "Content on Hover or Focus"). The listener
+// is on the document, so it works while a hover tooltip is shown and focus is
+// elsewhere, and in the capture phase, so it runs before an ancestor's own handler (such as a
+// BModal's): the first Escape closes the popover and the next one closes the modal.
+const onEscape = (e: KeyboardEvent) => {
+  // A popover hidden because its reference is clipped leaves the key to its ancestors
+  if (e.key !== 'Escape' || !showRef.value || hidden.value || props.noAutoClose || props.manual)
+    return
+  e.preventDefault()
+  e.stopPropagation()
+  // Focus would be lost when the popover hides, so return it to the trigger once it has, unless
+  // the hide was prevented or focus moved elsewhere while it hid
+  const doc = getSafeDocument()
+  const focusIsInPopover = () => !!doc && !!floatingElement.value?.contains(doc.activeElement)
+  const hadFocus = focusIsInPopover()
+  hide('esc').then((result) => {
+    if (!hadFocus || result !== 'esc') return
+    const focusWasLost = !doc?.activeElement || doc.activeElement === doc.body
+    if (!focusWasLost && !focusIsInPopover()) return
+    restoringFocus = true
+    try {
+      triggerElement.value?.focus()
+    } finally {
+      restoringFocus = false
+    }
+  })
+}
+watch(
+  showRef,
+  (shown) => {
+    const doc = getSafeDocument()
+    if (shown) doc?.addEventListener('keydown', onEscape, true)
+    else doc?.removeEventListener('keydown', onEscape, true)
+  },
+  {immediate: true}
+)
+
 watch(
   [
     () => props.click,
@@ -516,5 +556,8 @@ onMounted(() => {
   })
 })
 
-onBeforeUnmount(unbind)
+onBeforeUnmount(() => {
+  unbind()
+  getSafeDocument()?.removeEventListener('keydown', onEscape, true)
+})
 </script>

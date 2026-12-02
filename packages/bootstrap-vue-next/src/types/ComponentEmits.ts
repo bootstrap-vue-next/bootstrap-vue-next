@@ -46,6 +46,7 @@ export interface BPopoverEmits extends showHideEmits {
   'blur': [value: BvTriggerableEvent]
   'click-outside': [value: BvTriggerableEvent]
   'close-on-hide': [value: BvTriggerableEvent]
+  'esc': [value: BvTriggerableEvent]
 }
 
 export interface BToastEmits extends showHideEmits {
