@@ -498,11 +498,14 @@ const onEscape = (e: KeyboardEvent) => {
   e.preventDefault()
   e.stopPropagation()
   // Focus would be lost when the popover hides, so return it to the trigger once it has, unless
-  // the hide was prevented
+  // the hide was prevented or focus moved elsewhere while it hid
   const doc = getSafeDocument()
-  const hadFocus = !!doc && !!floatingElement.value?.contains(doc.activeElement)
+  const focusIsInPopover = () => !!doc && !!floatingElement.value?.contains(doc.activeElement)
+  const hadFocus = focusIsInPopover()
   hide('esc').then((result) => {
     if (!hadFocus || result !== 'esc') return
+    const focusWasLost = !doc?.activeElement || doc.activeElement === doc.body
+    if (!focusWasLost && !focusIsInPopover()) return
     restoringFocus = true
     try {
       triggerElement.value?.focus()

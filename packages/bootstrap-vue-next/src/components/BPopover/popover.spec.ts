@@ -641,6 +641,19 @@ describe('popover', () => {
       expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
     })
 
+    it('leaves focus alone when it moves elsewhere while the popover hides', async () => {
+      await mountShown()
+      const other = document.createElement('button')
+      document.body.appendChild(other)
+      const popover = document.querySelector<HTMLElement>('.popover')!
+      popover.focus()
+      pressEscape(popover)
+      other.focus()
+      await settle()
+      expect(document.activeElement).toBe(other)
+      other.remove()
+    })
+
     it('leaves focus in the popover when the esc event is prevented', async () => {
       await mountShown({onEsc: (e: Event) => e.preventDefault()})
       const popover = document.querySelector<HTMLElement>('.popover')!
