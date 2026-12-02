@@ -557,7 +557,10 @@ describe('popover', () => {
     }
     const mountShown = async (props: Record<string, unknown> = {}) => {
       const wrapper = mount(BPopover, {
-        props: {modelValue: true, body: 'content', noFade: true, ...props},
+        // The real Transition, so the leave finishes and hide() settles
+        global: {stubs: {transition: false}},
+        // happy-dom lays nothing out, so floating-ui would treat every reference as clipped
+        props: {modelValue: true, body: 'content', noFade: true, noHide: true, ...props},
         slots: {target: '<button>Trigger</button>'},
         attachTo: document.body,
       })
@@ -576,6 +579,17 @@ describe('popover', () => {
       expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
     })
 
+    it('leaves Escape to ancestors while its reference is clipped', async () => {
+      // Without noHide, happy-dom's empty layout reads as a clipped reference: the popover is
+      // hidden with v-show but stays shown
+      const wrapper = await mountShown({noHide: false})
+      expect(wrapper.find('.popover').attributes('style')).toContain('display: none')
+      const event = pressEscape()
+      await settle()
+      expect(event.defaultPrevented).toBe(false)
+      expect(wrapper.emitted('hide')).toBeUndefined()
+    })
+
     it('ignores other keys', async () => {
       const wrapper = await mountShown()
       pressEscape(document.body, 'Enter')
@@ -585,7 +599,7 @@ describe('popover', () => {
 
     it('hides a hover-triggered popover while focus is elsewhere', async () => {
       const wrapper = mount(BPopover, {
-        props: {body: 'content', noFade: true, delay: 0},
+        props: {body: 'content', noFade: true, noHide: true, delay: 0},
         slots: {target: '<button>Trigger</button>'},
         attachTo: document.body,
       })
@@ -622,6 +636,18 @@ describe('popover', () => {
       pressEscape(popover)
       await settle()
       expect(document.activeElement).toBe(wrapper.find('button').element)
+      // The trigger's focus listener must not reopen it
+      expect(wrapper.emitted('show')).toHaveLength(1)
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
+    })
+
+    it('leaves focus in the popover when the esc event is prevented', async () => {
+      await mountShown({onEsc: (e: Event) => e.preventDefault()})
+      const popover = document.querySelector<HTMLElement>('.popover')!
+      popover.focus()
+      pressEscape(popover)
+      await settle()
+      expect(document.activeElement).toBe(popover)
     })
 
     it('stays open when the esc event is prevented', async () => {

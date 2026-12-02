@@ -397,7 +397,10 @@ const localToggle = (e: Event) => {
   }
 }
 
+// Set while Escape returns focus to the trigger, so the focus trigger doesn't reopen the popover
+let restoringFocus = false
 const localShow = () => {
+  if (restoringFocus) return
   show()
 }
 
@@ -489,14 +492,24 @@ onClickOutside(
 // elsewhere, and in the capture phase, so it runs before an ancestor's own handler (such as a
 // BModal's): the first Escape closes the popover and the next one closes the modal.
 const onEscape = (e: KeyboardEvent) => {
-  if (e.key !== 'Escape' || !showRef.value || props.noAutoClose || props.manual) return
+  // A popover hidden because its reference is clipped leaves the key to its ancestors
+  if (e.key !== 'Escape' || !showRef.value || hidden.value || props.noAutoClose || props.manual)
+    return
   e.preventDefault()
   e.stopPropagation()
-  // Focus would be lost when the popover hides, so return it to the trigger
+  // Focus would be lost when the popover hides, so return it to the trigger once it has, unless
+  // the hide was prevented
   const doc = getSafeDocument()
   const hadFocus = !!doc && !!floatingElement.value?.contains(doc.activeElement)
-  hide('esc')
-  if (hadFocus) triggerElement.value?.focus()
+  hide('esc').then((result) => {
+    if (!hadFocus || result !== 'esc') return
+    restoringFocus = true
+    try {
+      triggerElement.value?.focus()
+    } finally {
+      restoringFocus = false
+    }
+  })
 }
 watch(
   showRef,

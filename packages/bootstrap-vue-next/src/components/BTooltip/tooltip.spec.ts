@@ -218,7 +218,8 @@ describe('tooltip', () => {
       vi.useFakeTimers()
       try {
         const wrapper = mount(BTooltip, {
-          props: {modelValue: true, title: 'test', noFade: true},
+          // noHide: happy-dom lays nothing out, so the reference would read as clipped
+          props: {modelValue: true, title: 'test', noFade: true, noHide: true},
           slots: {target: '<button>Test</button>'},
           attachTo: document.body,
         })
