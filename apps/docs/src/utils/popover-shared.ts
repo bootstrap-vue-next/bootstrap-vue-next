@@ -80,7 +80,7 @@ const sharedProps = {
     type: 'boolean',
     default: false,
     description:
-      'Disables automatic closing on click outside or scroll out of view. Overrides `close-on-hide`',
+      'Disables automatic closing on click outside, scroll out of view or the Esc key. Overrides `close-on-hide`',
   },
   noFlip: {
     type: 'boolean',
@@ -216,6 +216,13 @@ const sharedEmits = {
   },
   'close-on-hide': {
     description: 'Emitted when the {component} is closed due to being clipped.',
+    args: {
+      value: bvTriggerableEventArg,
+    },
+  },
+  'esc': {
+    description:
+      'Emitted when the {component} is hidden by the Esc key. Cancelable: calling `preventDefault()` keeps it open',
     args: {
       value: bvTriggerableEventArg,
     },

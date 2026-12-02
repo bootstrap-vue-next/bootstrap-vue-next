@@ -484,6 +484,30 @@ onClickOutside(
   {ignore: [triggerElement]}
 )
 
+// Escape dismisses the popover or tooltip (WCAG 1.4.13, "Content on Hover or Focus"). The listener
+// is on the document, so it works while a hover tooltip is shown and focus is
+// elsewhere, and in the capture phase, so it runs before an ancestor's own handler (such as a
+// BModal's): the first Escape closes the popover and the next one closes the modal.
+const onEscape = (e: KeyboardEvent) => {
+  if (e.key !== 'Escape' || !showRef.value || props.noAutoClose || props.manual) return
+  e.preventDefault()
+  e.stopPropagation()
+  // Focus would be lost when the popover hides, so return it to the trigger
+  const doc = getSafeDocument()
+  const hadFocus = !!doc && !!floatingElement.value?.contains(doc.activeElement)
+  hide('esc')
+  if (hadFocus) triggerElement.value?.focus()
+}
+watch(
+  showRef,
+  (shown) => {
+    const doc = getSafeDocument()
+    if (shown) doc?.addEventListener('keydown', onEscape, true)
+    else doc?.removeEventListener('keydown', onEscape, true)
+  },
+  {immediate: true}
+)
+
 watch(
   [
     () => props.click,
@@ -516,5 +540,8 @@ onMounted(() => {
   })
 })
 
-onBeforeUnmount(unbind)
+onBeforeUnmount(() => {
+  unbind()
+  getSafeDocument()?.removeEventListener('keydown', onEscape, true)
+})
 </script>

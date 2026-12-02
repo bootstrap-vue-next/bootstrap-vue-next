@@ -53,6 +53,15 @@ assistive technologies currently do not announce the tooltip in this situation.
 Additionally, do not rely solely on `hover` as the trigger for your tooltip, as this will make your
 tooltips _impossible to trigger for keyboard-only users_.
 
+### Dismissing with the Esc key
+
+Pressing <kbd>Esc</kbd> closes an open tooltip wherever keyboard focus is, including a tooltip shown
+by hovering, as
+[WCAG 1.4.13 (Content on Hover or Focus)](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)
+requires. Inside a modal, the first <kbd>Esc</kbd> closes the tooltip and
+the next closes the modal. The `esc` event is cancelable, and `no-auto-close` or `manual` turn this
+off.
+
 ### Disabled elements
 
 Elements with the `disabled` attribute aren’t interactive, meaning users cannot focus, hover, or

@@ -1,5 +1,5 @@
 import {enableAutoUnmount, mount} from '@vue/test-utils'
-import {afterEach, describe, expect, it} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import BPopover from './BPopover.vue'
 
 describe('popover', () => {
@@ -538,6 +538,112 @@ describe('popover', () => {
       expect($div.attributes('id')).toBe('first-id')
       await wrapper.setProps({id: 'second-id'})
       expect($div.attributes('id')).toBe('second-id')
+    })
+  })
+
+  describe('escape key', () => {
+    // show() and hide() wait for a delay and an animation frame
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+    const settle = () => vi.advanceTimersByTimeAsync(500)
+    const pressEscape = (target: EventTarget = document.body, key = 'Escape') => {
+      const event = new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true})
+      target.dispatchEvent(event)
+      return event
+    }
+    const mountShown = async (props: Record<string, unknown> = {}) => {
+      const wrapper = mount(BPopover, {
+        props: {modelValue: true, body: 'content', noFade: true, ...props},
+        slots: {target: '<button>Trigger</button>'},
+        attachTo: document.body,
+      })
+      await settle()
+      return wrapper
+    }
+
+    it('hides on Escape with the esc trigger', async () => {
+      const wrapper = await mountShown()
+      const event = pressEscape()
+      await settle()
+      expect(event.defaultPrevented).toBe(true)
+      expect(wrapper.emitted('esc')).toHaveLength(1)
+      const hide = wrapper.emitted('hide')?.[0]?.[0] as {trigger: string | null}
+      expect(hide.trigger).toBe('esc')
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
+    })
+
+    it('ignores other keys', async () => {
+      const wrapper = await mountShown()
+      pressEscape(document.body, 'Enter')
+      await settle()
+      expect(wrapper.emitted('hide')).toBeUndefined()
+    })
+
+    it('hides a hover-triggered popover while focus is elsewhere', async () => {
+      const wrapper = mount(BPopover, {
+        props: {body: 'content', noFade: true, delay: 0},
+        slots: {target: '<button>Trigger</button>'},
+        attachTo: document.body,
+      })
+      await wrapper.find('button').trigger('pointerenter')
+      await settle()
+      expect(wrapper.find('button').element).not.toBe(document.activeElement)
+      pressEscape()
+      await settle()
+      expect(wrapper.emitted('esc')).toHaveLength(1)
+    })
+
+    it('consumes the keystroke so an ancestor (such as a modal) keeps it for the next Escape', async () => {
+      const wrapper = await mountShown()
+      const ancestor = vi.fn<(e: KeyboardEvent) => void>()
+      document.body.addEventListener('keydown', ancestor)
+      try {
+        pressEscape(wrapper.find('button').element)
+        await settle()
+        expect(wrapper.emitted('esc')).toHaveLength(1)
+        expect(ancestor).not.toHaveBeenCalled()
+        // Hidden, the popover no longer listens, so the next Escape reaches the ancestor
+        pressEscape(wrapper.find('button').element)
+        expect(ancestor).toHaveBeenCalledTimes(1)
+      } finally {
+        document.body.removeEventListener('keydown', ancestor)
+      }
+    })
+
+    it('returns focus to the trigger when focus was inside the popover', async () => {
+      const wrapper = await mountShown()
+      const popover = document.querySelector<HTMLElement>('.popover')!
+      popover.focus()
+      expect(document.activeElement).toBe(popover)
+      pressEscape(popover)
+      await settle()
+      expect(document.activeElement).toBe(wrapper.find('button').element)
+    })
+
+    it('stays open when the esc event is prevented', async () => {
+      const wrapper = await mountShown({onEsc: (e: Event) => e.preventDefault()})
+      pressEscape()
+      await settle()
+      expect(wrapper.emitted('hide-prevented')).toHaveLength(1)
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
+
+    it.each([['noAutoClose'], ['manual']])('does not hide when %s is set', async (prop) => {
+      const wrapper = await mountShown({[prop]: true})
+      const event = pressEscape()
+      await settle()
+      expect(event.defaultPrevented).toBe(false)
+      expect(wrapper.emitted('hide')).toBeUndefined()
+    })
+
+    it('stops listening once unmounted', async () => {
+      const wrapper = await mountShown()
+      wrapper.unmount()
+      expect(pressEscape().defaultPrevented).toBe(false)
     })
   })
 })
