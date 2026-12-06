@@ -267,11 +267,6 @@ $b-table-sort-icon-bg-descending-dark: url("data:image/svg+xml,<svg xmlns='http:
     }
   }
 
-  // Apply dark mode icons via media query
-  @media (prefers-color-scheme: dark) {
-    @include table-sort-icons-dark;
-  }
-
   // Apply dark mode icons when thead/tfoot explicitly has table-dark class
   > thead.table-dark,
   > tfoot.table-dark {
@@ -306,10 +301,12 @@ $b-table-sort-icon-bg-descending-dark: url("data:image/svg+xml,<svg xmlns='http:
   }
 }
 
-// Dark mode icon overrides for explicit [data-bs-theme="dark"]
-[data-bs-theme="dark"] {
-  .table.b-table:not(.b-table-no-sort-icon) {
-    @include table-sort-icons-dark;
+// Dark mode icons, switched the same way Bootstrap switches its own icons (accordion, form-select)
+@if $enable-dark-mode {
+  @include color-mode(dark) {
+    .table.b-table:not(.b-table-no-sort-icon) {
+      @include table-sort-icons-dark;
+    }
   }
 }
 
