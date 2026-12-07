@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/bootstrap-vue-next/bootstrap-vue-next/compare/bootstrapvuenext-v1.4.0...bootstrapvuenext-v1.4.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **BTable:** make sort icons follow data-bs-theme instead of the OS color scheme ([c937f2f](https://github.com/bootstrap-vue-next/bootstrap-vue-next/commit/c937f2f5670f3d989d8536d214d97cef44407d37))
+
 ## [1.4.0](https://github.com/bootstrap-vue-next/bootstrap-vue-next/compare/bootstrapvuenext-v1.3.0...bootstrapvuenext-v1.4.0) (2026-12-01)
 
 
