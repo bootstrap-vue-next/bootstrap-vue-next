@@ -1,6 +1,6 @@
 import {enableAutoUnmount, mount} from '@vue/test-utils'
-import {h, nextTick} from 'vue'
-import {afterEach, describe, expect, it} from 'vitest'
+import {h, nextTick, ref} from 'vue'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import BTabs from './BTabs.vue'
 import BTab from './BTab.vue'
 import BFormInput from '../BFormInput/BFormInput.vue'
@@ -1315,6 +1315,130 @@ describe('tabs', () => {
     expect(buttons[1].classes()).toContain('active')
   })
 
+  // --- Inline values in dynamic slots ---
+
+  it('does not re-render endlessly with an inline @click and forwarded slots', async () => {
+    const clicks: number[] = []
+    // Regression for #2989. A `<slot />` inside a tab's #title compiles the BTabs
+    // slots as forwarded (`_: 3`), so every BTabs render runs them again and creates
+    // a new inline click handler.
+    const TestComponent = {
+      setup: () => () =>
+        h(BTabs, null, {
+          default: () =>
+            [0, 1].map((index) =>
+              h(
+                BTab,
+                {key: index, onClick: () => clicks.push(index)},
+                {title: () => `Tab ${index}`, default: () => `content ${index}`}
+              )
+            ),
+          _: 3,
+        }),
+    }
+    const wrapper = mount(TestComponent)
+    await nextTick()
+    await nextTick()
+
+    await wrapper.findAll('button')[1].trigger('click')
+    expect(clicks).toEqual([1])
+    expect(wrapper.findAll('button')[1].classes()).toContain('active')
+  })
+
+  it('does not activate a tab whose @click handler calls preventDefault', async () => {
+    const wrapper = mount(BTabs, {
+      slots: {
+        default: () => [
+          h(BTab, {title: 'First'}, () => 'one'),
+          h(
+            BTab,
+            {title: 'Second', onClick: (event: Event) => event.preventDefault()},
+            () => 'two'
+          ),
+        ],
+      },
+    })
+    await nextTick()
+
+    await wrapper.findAll('button')[1].trigger('click')
+    expect(wrapper.findAll('button')[0].classes()).toContain('active')
+    expect(wrapper.findAll('button')[1].classes()).not.toContain('active')
+  })
+
+  it.each([
+    ['titleLinkAttrs', () => ({titleLinkAttrs: {'data-test': 'link'}})],
+    ['titleItemClass', () => ({titleItemClass: ['item-class']})],
+    ['titleLinkClass', () => ({titleLinkClass: {'link-class': true}})],
+  ])('does not re-render endlessly with an inline %s object', async (_, makeProps) => {
+    // Like an inline object in a template, the slot creates a new object on every run.
+    const wrapper = mount(BTabs, {
+      slots: {
+        default: () => [
+          h(BTab, makeProps(), {title: () => 'First', default: () => 'one'}),
+          h(BTab, {title: 'Second'}, () => 'two'),
+        ],
+      },
+    })
+    await nextTick()
+
+    expect(wrapper.findAll('button')[0].text()).toBe('First')
+    await wrapper.findAll('button')[1].trigger('click')
+    expect(wrapper.findAll('button')[1].classes()).toContain('active')
+  })
+
+  it('updates a title slot that renders a value from the parent render', async () => {
+    const label = ref('A')
+    const TestComponent = {
+      setup: () => () => {
+        const text = label.value
+        return h(BTabs, null, {
+          default: () => [
+            h(BTab, {key: 0}, {title: () => `Title ${text}`, default: () => 'one'}),
+            h(BTab, {key: 1, title: 'Second'}, () => 'two'),
+          ],
+          _: 3,
+        })
+      },
+    }
+    const wrapper = mount(TestComponent)
+    await nextTick()
+
+    label.value = 'B'
+    await nextTick()
+    await nextTick()
+    expect(wrapper.findAll('button')[0].text()).toBe('Title B')
+
+    await wrapper.findAll('button')[1].trigger('click')
+    expect(wrapper.findAll('button')[0].text()).toBe('Title B')
+  })
+
+  it('falls back to the title prop when a conditional title slot is removed', async () => {
+    const showTitleSlot = ref(true)
+    const TestComponent = {
+      setup: () => () =>
+        h(BTabs, null, {
+          default: () => [
+            h(
+              BTab,
+              {key: 0, title: 'Prop title'},
+              showTitleSlot.value
+                ? {title: () => 'Slot title', default: () => 'one'}
+                : {default: () => 'one'}
+            ),
+          ],
+          _: 3,
+        }),
+    }
+    const wrapper = mount(TestComponent)
+    await nextTick()
+    expect(wrapper.find('button').text()).toBe('Slot title')
+
+    showTitleSlot.value = false
+    await nextTick()
+    await nextTick()
+    expect(wrapper.find('button').text()).toBe('Prop title')
+  })
+
   // --- Empty slot when no tabs ---
 
   it('shows empty slot when no tabs are provided', () => {
@@ -1333,5 +1457,53 @@ describe('tabs', () => {
     })
     await nextTick()
     expect(wrapper.text()).not.toContain('No tabs available')
+  })
+
+  // A render-function slot passes new objects and functions to BTab on every render. BTabs used to
+  // read them in its own render, so rendering the slot re-triggered BTabs ("Maximum recursive updates")
+  it('does not loop when render-function tabs pass new attrs, handlers and title slots each render', async () => {
+    const errorHandler = vi.fn<(err: unknown) => void>()
+    const onClick = vi.fn<(id: string) => void>()
+    const wrapper = mount(BTabs, {
+      global: {config: {errorHandler}},
+      slots: {
+        default: () => [
+          h(
+            BTab,
+            {
+              id: 'tab-1',
+              titleItemClass: ['item'],
+              titleLinkAttrs: {class: 'link', style: {margin: '1px'}},
+              onClick: () => onClick('tab-1'),
+            },
+            {default: () => 'one', title: () => 'First'}
+          ),
+          h(
+            BTab,
+            {
+              id: 'tab-2',
+              titleItemClass: ['item'],
+              titleLinkAttrs: {class: 'link'},
+              onClick: () => onClick('tab-2'),
+            },
+            {default: () => 'two', title: () => 'Second'}
+          ),
+        ],
+      },
+    })
+    await nextTick()
+
+    const buttons = wrapper.findAll('button')
+    expect(buttons).toHaveLength(2)
+    expect(wrapper.get('li').classes()).toContain('item')
+    expect(buttons[0]?.classes()).toContain('link')
+    expect(buttons[0]?.text()).toBe('First')
+
+    await buttons[1]?.trigger('click')
+    await nextTick()
+
+    expect(onClick).toHaveBeenCalledWith('tab-2')
+    expect(wrapper.findAll('button')[1]?.classes()).toContain('active')
+    expect(errorHandler).not.toHaveBeenCalled()
   })
 })
