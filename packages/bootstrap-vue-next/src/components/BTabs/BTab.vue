@@ -14,7 +14,18 @@
 </template>
 
 <script setup lang="ts">
-import {computed, inject, onUnmounted, ref, type Slot, useAttrs, useTemplateRef, watch} from 'vue'
+import {
+  computed,
+  inject,
+  onBeforeUpdate,
+  onUnmounted,
+  ref,
+  shallowRef,
+  type Slot,
+  useAttrs,
+  useTemplateRef,
+  watch,
+} from 'vue'
 import {useId} from '../../composables/useId'
 import {useDefaults} from '../../composables/useDefaults'
 import type {TabType} from '../../types/Tab'
@@ -65,7 +76,13 @@ const onTitleClick = (event: Event) => {
   const {onClick} = attrs
   if (typeof onClick === 'function') onClick(event)
 }
-const titleComponent: Slot = () => slots.title?.({}) ?? []
+// BTabs renders the title slot before this tab receives new slots, so keep the latest one
+// in a ref: the title renders again when the slot changes, without a new registration.
+const titleSlot = shallowRef(slots.title)
+onBeforeUpdate(() => {
+  titleSlot.value = slots.title
+})
+const titleComponent: Slot = () => titleSlot.value?.({}) ?? []
 
 const processedAttrs = computed(() => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

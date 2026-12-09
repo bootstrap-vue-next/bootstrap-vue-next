@@ -1,5 +1,5 @@
 import {enableAutoUnmount, mount} from '@vue/test-utils'
-import {h, nextTick} from 'vue'
+import {h, nextTick, ref} from 'vue'
 import {afterEach, describe, expect, it} from 'vitest'
 import BTabs from './BTabs.vue'
 import BTab from './BTab.vue'
@@ -1384,6 +1384,32 @@ describe('tabs', () => {
     expect(wrapper.findAll('button')[0].text()).toBe('First')
     await wrapper.findAll('button')[1].trigger('click')
     expect(wrapper.findAll('button')[1].classes()).toContain('active')
+  })
+
+  it('updates a title slot that renders a value from the parent render', async () => {
+    const label = ref('A')
+    const TestComponent = {
+      setup: () => () => {
+        const text = label.value
+        return h(BTabs, null, {
+          default: () => [
+            h(BTab, {key: 0}, {title: () => `Title ${text}`, default: () => 'one'}),
+            h(BTab, {key: 1, title: 'Second'}, () => 'two'),
+          ],
+          _: 3,
+        })
+      },
+    }
+    const wrapper = mount(TestComponent)
+    await nextTick()
+
+    label.value = 'B'
+    await nextTick()
+    await nextTick()
+    expect(wrapper.findAll('button')[0].text()).toBe('Title B')
+
+    await wrapper.findAll('button')[1].trigger('click')
+    expect(wrapper.findAll('button')[0].text()).toBe('Title B')
   })
 
   // --- Empty slot when no tabs ---
