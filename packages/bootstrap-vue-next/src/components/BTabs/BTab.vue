@@ -14,12 +14,13 @@
 </template>
 
 <script setup lang="ts">
-import {computed, inject, onUnmounted, ref, useAttrs, useTemplateRef, watch} from 'vue'
+import {computed, inject, onUnmounted, ref, type Slot, useAttrs, useTemplateRef, watch} from 'vue'
 import {useId} from '../../composables/useId'
 import {useDefaults} from '../../composables/useDefaults'
 import type {TabType} from '../../types/Tab'
 import type {BTabProps} from '../../types/ComponentProps'
 import {tabsInjectionKey} from '../../utils/keys'
+import {deepEqual} from '../../utils/object'
 import type {BTabSlots} from '../../types/ComponentSlots'
 
 defineOptions({
@@ -57,6 +58,15 @@ const computedButtonId = useId(() => props.buttonId, 'tab')
 const lazyRenderCompleted = ref(false)
 const el = useTemplateRef('_el')
 
+// BTabs renders from the registration below. With dynamic slots, every BTabs render passes
+// new inline handlers, slots and objects to this tab, so the registration has to stay the
+// same when nothing really changed, otherwise BTabs renders again in a loop (#2989).
+const onTitleClick = (event: Event) => {
+  const {onClick} = attrs
+  if (typeof onClick === 'function') onClick(event)
+}
+const titleComponent: Slot = () => slots.title?.({}) ?? []
+
 const processedAttrs = computed(() => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const {onClick: _, ...tabAttrs} = attrs
@@ -66,23 +76,23 @@ const processedAttrs = computed(() => {
 function updateTab() {
   if (!parentData) return
   const newId = parentData.registerTab(
-    computed(
-      () =>
-        ({
-          internalId: internalId.value,
-          id: computedId.value,
-          active: activeModel.value,
-          buttonId: computedButtonId.value,
-          disabled: props.disabled,
-          title: props.title,
-          titleComponent: slots.title,
-          titleItemClass: props.titleItemClass,
-          titleLinkAttrs: props.titleLinkAttrs,
-          titleLinkClass: props.titleLinkClass,
-          onClick: attrs.onClick,
-          el,
-        }) as TabType
-    )
+    computed((previous) => {
+      const next = {
+        internalId: internalId.value,
+        id: computedId.value,
+        active: activeModel.value,
+        buttonId: computedButtonId.value,
+        disabled: props.disabled,
+        title: props.title,
+        titleComponent: slots.title ? titleComponent : undefined,
+        titleItemClass: props.titleItemClass,
+        titleLinkAttrs: props.titleLinkAttrs,
+        titleLinkClass: props.titleLinkClass,
+        onClick: onTitleClick,
+        el,
+      } as TabType
+      return previous && deepEqual(previous, next) ? previous : next
+    })
   )
   if (newId !== localId.value) {
     localId.value = newId
