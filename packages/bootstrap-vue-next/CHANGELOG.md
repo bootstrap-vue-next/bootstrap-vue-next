@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.2](https://github.com/bootstrap-vue-next/bootstrap-vue-next/compare/bootstrapvuenext-v1.4.1...bootstrapvuenext-v1.4.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **BTabs:** render nav items in their own component to stop the recursive update loop ([#3398](https://github.com/bootstrap-vue-next/bootstrap-vue-next/issues/3398)) ([a36cf7f](https://github.com/bootstrap-vue-next/bootstrap-vue-next/commit/a36cf7f927567e59b7042a6d38d5763d0f566128))
+
 ## [1.4.1](https://github.com/bootstrap-vue-next/bootstrap-vue-next/compare/bootstrapvuenext-v1.4.0...bootstrapvuenext-v1.4.1) (2026-12-07)
 
 
