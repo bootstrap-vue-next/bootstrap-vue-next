@@ -1412,6 +1412,33 @@ describe('tabs', () => {
     expect(wrapper.findAll('button')[0].text()).toBe('Title B')
   })
 
+  it('falls back to the title prop when a conditional title slot is removed', async () => {
+    const showTitleSlot = ref(true)
+    const TestComponent = {
+      setup: () => () =>
+        h(BTabs, null, {
+          default: () => [
+            h(
+              BTab,
+              {key: 0, title: 'Prop title'},
+              showTitleSlot.value
+                ? {title: () => 'Slot title', default: () => 'one'}
+                : {default: () => 'one'}
+            ),
+          ],
+          _: 3,
+        }),
+    }
+    const wrapper = mount(TestComponent)
+    await nextTick()
+    expect(wrapper.find('button').text()).toBe('Slot title')
+
+    showTitleSlot.value = false
+    await nextTick()
+    await nextTick()
+    expect(wrapper.find('button').text()).toBe('Prop title')
+  })
+
   // --- Empty slot when no tabs ---
 
   it('shows empty slot when no tabs are provided', () => {

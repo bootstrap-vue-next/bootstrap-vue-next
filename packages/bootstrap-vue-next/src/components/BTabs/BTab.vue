@@ -101,7 +101,7 @@ function updateTab() {
         buttonId: computedButtonId.value,
         disabled: props.disabled,
         title: props.title,
-        titleComponent: slots.title ? titleComponent : undefined,
+        titleComponent: titleSlot.value ? titleComponent : undefined,
         titleItemClass: props.titleItemClass,
         titleLinkAttrs: props.titleLinkAttrs,
         titleLinkClass: props.titleLinkClass,
