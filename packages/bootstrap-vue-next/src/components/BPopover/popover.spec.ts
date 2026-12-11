@@ -635,41 +635,6 @@ describe('popover', () => {
       }
     })
 
-    it('returns focus to the trigger when focus was inside the popover', async () => {
-      const wrapper = await mountShown()
-      const popover = document.querySelector<HTMLElement>('.popover')!
-      popover.focus()
-      expect(document.activeElement).toBe(popover)
-      pressEscape(popover)
-      await settle()
-      expect(document.activeElement).toBe(wrapper.find('button').element)
-      // The trigger's focus listener must not reopen it
-      expect(wrapper.emitted('show')).toHaveLength(1)
-      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
-    })
-
-    it('leaves focus alone when it moves elsewhere while the popover hides', async () => {
-      await mountShown()
-      const other = document.createElement('button')
-      document.body.appendChild(other)
-      const popover = document.querySelector<HTMLElement>('.popover')!
-      popover.focus()
-      pressEscape(popover)
-      other.focus()
-      await settle()
-      expect(document.activeElement).toBe(other)
-      other.remove()
-    })
-
-    it('leaves focus in the popover when the esc hide is prevented', async () => {
-      await mountShown({onHide: preventEscHide})
-      const popover = document.querySelector<HTMLElement>('.popover')!
-      popover.focus()
-      pressEscape(popover)
-      await settle()
-      expect(document.activeElement).toBe(popover)
-    })
-
     it('stays open when the esc hide is prevented', async () => {
       const wrapper = await mountShown({onHide: preventEscHide})
       pressEscape()

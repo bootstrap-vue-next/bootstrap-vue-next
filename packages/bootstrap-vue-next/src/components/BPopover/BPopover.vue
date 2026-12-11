@@ -397,10 +397,7 @@ const localToggle = (e: Event) => {
   }
 }
 
-// Set while Escape returns focus to the trigger, so the focus trigger doesn't reopen the popover
-let restoringFocus = false
 const localShow = () => {
-  if (restoringFocus) return
   show()
 }
 
@@ -497,23 +494,8 @@ const onEscape = (e: KeyboardEvent) => {
     return
   e.preventDefault()
   e.stopPropagation()
-  // Focus would be lost when the popover hides, so return it to the trigger once it has, unless
-  // the hide was prevented or focus moved elsewhere while it hid
-  const doc = getSafeDocument()
-  const focusIsInPopover = () => !!doc && !!floatingElement.value?.contains(doc.activeElement)
-  const hadFocus = focusIsInPopover()
   // No dedicated 'esc' event: the hide and hidden events' trigger says what closed the popover
-  hide('esc', true).then((result) => {
-    if (!hadFocus || result !== 'esc') return
-    const focusWasLost = !doc?.activeElement || doc.activeElement === doc.body
-    if (!focusWasLost && !focusIsInPopover()) return
-    restoringFocus = true
-    try {
-      triggerElement.value?.focus()
-    } finally {
-      restoringFocus = false
-    }
-  })
+  hide('esc', true)
 }
 watch(
   showRef,
