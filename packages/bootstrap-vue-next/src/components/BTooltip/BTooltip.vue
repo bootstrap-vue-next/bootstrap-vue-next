@@ -16,7 +16,6 @@
     @blur="emit('blur', $event)"
     @click-outside="emit('click-outside', $event)"
     @close-on-hide="emit('close-on-hide', $event)"
-    @esc="emit('esc', $event)"
   >
     <template v-if="slots.default" #default="scope">
       <slot v-bind="scope" />

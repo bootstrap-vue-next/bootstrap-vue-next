@@ -1,5 +1,10 @@
 import {BvCarouselEvent, BvEvent, BvTriggerableEvent} from '../utils'
-import type {BTableProviderContext, BTableSortBy, TableHeadClickedEventObject, TableRowEvent} from './TableTypes'
+import type {
+  BTableProviderContext,
+  BTableSortBy,
+  TableHeadClickedEventObject,
+  TableRowEvent,
+} from './TableTypes'
 import type {AcceptableValue, DateValue, TimeValue} from 'reka-ui'
 
 export interface showHideEmits {
@@ -46,7 +51,6 @@ export interface BPopoverEmits extends showHideEmits {
   'blur': [value: BvTriggerableEvent]
   'click-outside': [value: BvTriggerableEvent]
   'close-on-hide': [value: BvTriggerableEvent]
-  'esc': [value: BvTriggerableEvent]
 }
 
 export interface BToastEmits extends showHideEmits {

@@ -502,7 +502,8 @@ const onEscape = (e: KeyboardEvent) => {
   const doc = getSafeDocument()
   const focusIsInPopover = () => !!doc && !!floatingElement.value?.contains(doc.activeElement)
   const hadFocus = focusIsInPopover()
-  hide('esc').then((result) => {
+  // No dedicated 'esc' event: the hide and hidden events' trigger says what closed the popover
+  hide('esc', true).then((result) => {
     if (!hadFocus || result !== 'esc') return
     const focusWasLost = !doc?.activeElement || doc.activeElement === doc.body
     if (!focusWasLost && !focusIsInPopover()) return

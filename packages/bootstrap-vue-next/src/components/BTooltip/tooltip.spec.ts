@@ -214,7 +214,7 @@ describe('tooltip', () => {
   })
 
   describe('events', () => {
-    it('forwards esc and hides on Escape', async () => {
+    it('hides on Escape with the esc trigger', async () => {
       vi.useFakeTimers()
       try {
         const wrapper = mount(BTooltip, {
@@ -228,7 +228,9 @@ describe('tooltip', () => {
           new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})
         )
         await vi.advanceTimersByTimeAsync(500)
-        expect(wrapper.emitted('esc')).toHaveLength(1)
+        const hide = wrapper.emitted('hide')?.[0]?.[0] as {trigger: string | null} | undefined
+        expect(hide?.trigger).toBe('esc')
+        expect(wrapper.emitted('esc')).toBeUndefined()
         expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
       } finally {
         vi.useRealTimers()

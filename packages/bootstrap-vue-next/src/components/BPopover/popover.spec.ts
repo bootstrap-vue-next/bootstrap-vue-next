@@ -567,15 +567,22 @@ describe('popover', () => {
       await settle()
       return wrapper
     }
+    const hideTrigger = (wrapper: {emitted: (name: string) => unknown[][] | undefined}) =>
+      (wrapper.emitted('hide')?.[0]?.[0] as {trigger: string | null} | undefined)?.trigger
+    const preventEscHide = (e: Event & {trigger?: string | null}) => {
+      if (e.trigger === 'esc') e.preventDefault()
+    }
 
     it('hides on Escape with the esc trigger', async () => {
       const wrapper = await mountShown()
       const event = pressEscape()
       await settle()
       expect(event.defaultPrevented).toBe(true)
-      expect(wrapper.emitted('esc')).toHaveLength(1)
-      const hide = wrapper.emitted('hide')?.[0]?.[0] as {trigger: string | null}
-      expect(hide.trigger).toBe('esc')
+      expect(hideTrigger(wrapper)).toBe('esc')
+      const hidden = wrapper.emitted('hidden')?.[0]?.[0] as {trigger: string | null}
+      expect(hidden.trigger).toBe('esc')
+      // The trigger is reported through hide and hidden only, not a dedicated event
+      expect(wrapper.emitted('esc')).toBeUndefined()
       expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
     })
 
@@ -608,7 +615,7 @@ describe('popover', () => {
       expect(wrapper.find('button').element).not.toBe(document.activeElement)
       pressEscape()
       await settle()
-      expect(wrapper.emitted('esc')).toHaveLength(1)
+      expect(hideTrigger(wrapper)).toBe('esc')
     })
 
     it('consumes the keystroke so an ancestor (such as a modal) keeps it for the next Escape', async () => {
@@ -618,7 +625,7 @@ describe('popover', () => {
       try {
         pressEscape(wrapper.find('button').element)
         await settle()
-        expect(wrapper.emitted('esc')).toHaveLength(1)
+        expect(hideTrigger(wrapper)).toBe('esc')
         expect(ancestor).not.toHaveBeenCalled()
         // Hidden, the popover no longer listens, so the next Escape reaches the ancestor
         pressEscape(wrapper.find('button').element)
@@ -654,8 +661,8 @@ describe('popover', () => {
       other.remove()
     })
 
-    it('leaves focus in the popover when the esc event is prevented', async () => {
-      await mountShown({onEsc: (e: Event) => e.preventDefault()})
+    it('leaves focus in the popover when the esc hide is prevented', async () => {
+      await mountShown({onHide: preventEscHide})
       const popover = document.querySelector<HTMLElement>('.popover')!
       popover.focus()
       pressEscape(popover)
@@ -663,8 +670,8 @@ describe('popover', () => {
       expect(document.activeElement).toBe(popover)
     })
 
-    it('stays open when the esc event is prevented', async () => {
-      const wrapper = await mountShown({onEsc: (e: Event) => e.preventDefault()})
+    it('stays open when the esc hide is prevented', async () => {
+      const wrapper = await mountShown({onHide: preventEscHide})
       pressEscape()
       await settle()
       expect(wrapper.emitted('hide-prevented')).toHaveLength(1)

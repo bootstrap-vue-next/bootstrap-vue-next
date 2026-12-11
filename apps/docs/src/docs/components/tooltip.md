@@ -59,8 +59,8 @@ Pressing <kbd>Esc</kbd> closes an open tooltip wherever keyboard focus is, inclu
 by hovering, as
 [WCAG 1.4.13 (Content on Hover or Focus)](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)
 requires. Inside a modal, the first <kbd>Esc</kbd> closes the tooltip and
-the next closes the modal. The `esc` event is cancelable, and `no-auto-close` or `manual` turn this
-off.
+the next closes the modal. The `hide` and `hidden` events have `trigger` set to `'esc'`; calling
+`preventDefault()` on `hide` keeps the tooltip open, and `no-auto-close` or `manual` turn this off.
 
 ### Disabled elements
 
