@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.5.0](https://github.com/bootstrap-vue-next/bootstrap-vue-next/compare/bootstrapvuenext-v1.4.2...bootstrapvuenext-v1.5.0) (2026-12-11)
+
+
+### Features
+
+* **BPopover:** close popovers and tooltips on Escape ([#3394](https://github.com/bootstrap-vue-next/bootstrap-vue-next/issues/3394)) ([4bdae89](https://github.com/bootstrap-vue-next/bootstrap-vue-next/commit/4bdae89725f235a1781ffe19a89fa5640e56b83a))
+
+
+### Bug Fixes
+
+* **dropdown:** block menu interaction while disabled ([#3373](https://github.com/bootstrap-vue-next/bootstrap-vue-next/issues/3373)) ([99d86d2](https://github.com/bootstrap-vue-next/bootstrap-vue-next/commit/99d86d27309969402197a03ca36ab3e911fa8253))
+* **vBTooltip:** remove the container span on unbind in the browser ([#3356](https://github.com/bootstrap-vue-next/bootstrap-vue-next/issues/3356)) ([f3bbaa6](https://github.com/bootstrap-vue-next/bootstrap-vue-next/commit/f3bbaa6d32462ddbfd6aa891de50cadc087138fa))
+
 ## [1.4.2](https://github.com/bootstrap-vue-next/bootstrap-vue-next/compare/bootstrapvuenext-v1.4.1...bootstrapvuenext-v1.4.2) (2026-12-09)
 
 
