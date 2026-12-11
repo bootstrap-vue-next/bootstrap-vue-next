@@ -1,5 +1,5 @@
 import {enableAutoUnmount, mount} from '@vue/test-utils'
-import {afterEach, describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import BTooltip from './BTooltip.vue'
 import BPopover from '../BPopover/BPopover.vue'
 
@@ -214,6 +214,29 @@ describe('tooltip', () => {
   })
 
   describe('events', () => {
+    it('hides on Escape with the esc trigger', async () => {
+      vi.useFakeTimers()
+      try {
+        const wrapper = mount(BTooltip, {
+          // noHide: happy-dom lays nothing out, so the reference would read as clipped
+          props: {modelValue: true, title: 'test', noFade: true, noHide: true},
+          slots: {target: '<button>Test</button>'},
+          attachTo: document.body,
+        })
+        await vi.advanceTimersByTimeAsync(500)
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})
+        )
+        await vi.advanceTimersByTimeAsync(500)
+        const hide = wrapper.emitted('hide')?.[0]?.[0] as {trigger: string | null} | undefined
+        expect(hide?.trigger).toBe('esc')
+        expect(wrapper.emitted('esc')).toBeUndefined()
+        expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it('forwards show event', async () => {
       const wrapper = mount(BTooltip, {
         props: {body: 'test'},

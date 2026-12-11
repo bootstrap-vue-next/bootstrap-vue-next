@@ -1,5 +1,5 @@
 import {enableAutoUnmount, mount} from '@vue/test-utils'
-import {afterEach, describe, expect, it} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import BPopover from './BPopover.vue'
 
 describe('popover', () => {
@@ -538,6 +538,123 @@ describe('popover', () => {
       expect($div.attributes('id')).toBe('first-id')
       await wrapper.setProps({id: 'second-id'})
       expect($div.attributes('id')).toBe('second-id')
+    })
+  })
+
+  describe('escape key', () => {
+    // show() and hide() wait for a delay and an animation frame
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+    const settle = () => vi.advanceTimersByTimeAsync(500)
+    const pressEscape = (target: EventTarget = document.body, key = 'Escape') => {
+      const event = new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true})
+      target.dispatchEvent(event)
+      return event
+    }
+    const mountShown = async (props: Record<string, unknown> = {}) => {
+      const wrapper = mount(BPopover, {
+        // The real Transition, so the leave finishes and hide() settles
+        global: {stubs: {transition: false}},
+        // happy-dom lays nothing out, so floating-ui would treat every reference as clipped
+        props: {modelValue: true, body: 'content', noFade: true, noHide: true, ...props},
+        slots: {target: '<button>Trigger</button>'},
+        attachTo: document.body,
+      })
+      await settle()
+      return wrapper
+    }
+    const hideTrigger = (wrapper: {emitted: (name: string) => unknown[][] | undefined}) =>
+      (wrapper.emitted('hide')?.[0]?.[0] as {trigger: string | null} | undefined)?.trigger
+    const preventEscHide = (e: Event & {trigger?: string | null}) => {
+      if (e.trigger === 'esc') e.preventDefault()
+    }
+
+    it('hides on Escape with the esc trigger', async () => {
+      const wrapper = await mountShown()
+      const event = pressEscape()
+      await settle()
+      expect(event.defaultPrevented).toBe(true)
+      expect(hideTrigger(wrapper)).toBe('esc')
+      const hidden = wrapper.emitted('hidden')?.[0]?.[0] as {trigger: string | null}
+      expect(hidden.trigger).toBe('esc')
+      // The trigger is reported through hide and hidden only, not a dedicated event
+      expect(wrapper.emitted('esc')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
+    })
+
+    it('leaves Escape to ancestors while its reference is clipped', async () => {
+      // Without noHide, happy-dom's empty layout reads as a clipped reference: the popover is
+      // hidden with v-show but stays shown
+      const wrapper = await mountShown({noHide: false})
+      expect(wrapper.find('.popover').attributes('style')).toContain('display: none')
+      const event = pressEscape()
+      await settle()
+      expect(event.defaultPrevented).toBe(false)
+      expect(wrapper.emitted('hide')).toBeUndefined()
+    })
+
+    it('ignores other keys', async () => {
+      const wrapper = await mountShown()
+      pressEscape(document.body, 'Enter')
+      await settle()
+      expect(wrapper.emitted('hide')).toBeUndefined()
+    })
+
+    it('hides a hover-triggered popover while focus is elsewhere', async () => {
+      const wrapper = mount(BPopover, {
+        props: {body: 'content', noFade: true, noHide: true, delay: 0},
+        slots: {target: '<button>Trigger</button>'},
+        attachTo: document.body,
+      })
+      await wrapper.find('button').trigger('pointerenter')
+      await settle()
+      expect(wrapper.find('button').element).not.toBe(document.activeElement)
+      pressEscape()
+      await settle()
+      expect(hideTrigger(wrapper)).toBe('esc')
+    })
+
+    it('consumes the keystroke so an ancestor (such as a modal) keeps it for the next Escape', async () => {
+      const wrapper = await mountShown()
+      const ancestor = vi.fn<(e: KeyboardEvent) => void>()
+      document.body.addEventListener('keydown', ancestor)
+      try {
+        pressEscape(wrapper.find('button').element)
+        await settle()
+        expect(hideTrigger(wrapper)).toBe('esc')
+        expect(ancestor).not.toHaveBeenCalled()
+        // Hidden, the popover no longer listens, so the next Escape reaches the ancestor
+        pressEscape(wrapper.find('button').element)
+        expect(ancestor).toHaveBeenCalledTimes(1)
+      } finally {
+        document.body.removeEventListener('keydown', ancestor)
+      }
+    })
+
+    it('stays open when the esc hide is prevented', async () => {
+      const wrapper = await mountShown({onHide: preventEscHide})
+      pressEscape()
+      await settle()
+      expect(wrapper.emitted('hide-prevented')).toHaveLength(1)
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
+
+    it.each([['noAutoClose'], ['manual']])('does not hide when %s is set', async (prop) => {
+      const wrapper = await mountShown({[prop]: true})
+      const event = pressEscape()
+      await settle()
+      expect(event.defaultPrevented).toBe(false)
+      expect(wrapper.emitted('hide')).toBeUndefined()
+    })
+
+    it('stops listening once unmounted', async () => {
+      const wrapper = await mountShown()
+      wrapper.unmount()
+      expect(pressEscape().defaultPrevented).toBe(false)
     })
   })
 })
