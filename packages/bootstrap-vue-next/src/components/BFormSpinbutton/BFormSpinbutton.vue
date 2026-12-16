@@ -179,7 +179,12 @@ const maxNumber = useToNumber(() => props.max)
 const computedMax = computed(() => {
   const step = computedStep.value
   const min = computedMin.value
-  return Math.floor((maxNumber.value - min) / step) * step + min
+  const max = maxNumber.value
+  const steps = (max - min) / step
+  // With decimals the division can end up just below a whole number, (0.7 - 0) / 0.1 is
+  // 6.999999999999999. The max is on a step then, so it can be reached
+  if (Math.abs(Math.round(steps) - steps) < 1e-9) return max
+  return Math.floor(steps) * step + min
 })
 
 const repeatDelayNumber = useToNumber(() => props.repeatDelay, {
