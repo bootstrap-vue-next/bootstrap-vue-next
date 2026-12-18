@@ -1,4 +1,4 @@
-import {useDocumentVisibility, useTimestamp, type UseTimestampOptions} from '@vueuse/core'
+import {useDocumentVisibility, useIntervalFn, useRafFn, useTimestamp} from '@vueuse/core'
 import {computed, type MaybeRefOrGetter, readonly, ref, toRef, watch} from 'vue'
 
 /**
@@ -6,12 +6,12 @@ import {computed, type MaybeRefOrGetter, readonly, ref, toRef, watch} from 'vue'
  *
  * @param {MaybeRefOrGetter<number>} length the total amount of time to loop through in ms
  * @param {MaybeRefOrGetter<number>} interval how often the interval should refresh. Default 1000
- * @param {Readonly<UseIntervalFnOptions>} intervalOpts opts to pass to the interval fn. Default {}
+ * @param {{immediate?: boolean}} intervalOpts opts to pass to the interval fn. Default {}
  */
 export const useCountdown = (
   length: MaybeRefOrGetter<number>,
   interval: number | 'requestAnimationFrame',
-  timestampOpts: UseTimestampOptions<true> = {}
+  intervalOpts: {immediate?: boolean} = {}
 ) => {
   const resolvedLength = readonly(toRef(length))
 
@@ -20,15 +20,17 @@ export const useCountdown = (
   const target = ref(Date.now() + resolvedLength.value)
 
   const {isActive, pause, resume, timestamp} = useTimestamp({
-    interval,
     controls: true,
+    scheduler: (cb) =>
+      interval === 'requestAnimationFrame'
+        ? useRafFn(cb, intervalOpts)
+        : useIntervalFn(cb, interval, intervalOpts),
     callback: (v) => {
       if (v >= target.value) {
         isPaused.value = false
         pause()
       }
     },
-    ...timestampOpts,
   })
 
   // Watch for document visibility changes to handle tab switching

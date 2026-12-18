@@ -1,6 +1,21 @@
+import type {UseTimestampOptions} from '@vueuse/core'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {nextTick, ref} from 'vue'
 import {useCountdown} from './useCountdown'
+
+// VueUse 15 removed the interval and immediate options of useTimestamp, drop them like it does
+vi.mock('@vueuse/core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@vueuse/core')>()
+  return {
+    ...actual,
+    useTimestamp: ({
+      interval: _interval,
+      immediate: _immediate,
+      ...options
+    }: UseTimestampOptions<true> & {interval?: unknown; immediate?: unknown}) =>
+      actual.useTimestamp(options),
+  }
+})
 
 describe('useCountdown', () => {
   beforeEach(() => {
@@ -19,6 +34,49 @@ describe('useCountdown', () => {
     expect(countdown.value.value).toBeGreaterThan(0)
     expect(countdown.value.value).toBeLessThanOrEqual(5000)
     expect(countdown.isPaused.value).toBe(false)
+  })
+
+  it('does not start when immediate is false', async () => {
+    const length = ref(0)
+    const countdown = useCountdown(length, 'requestAnimationFrame', {immediate: false})
+
+    expect(countdown.isActive.value).toBe(false)
+
+    vi.advanceTimersByTime(1000)
+    await nextTick()
+
+    expect(countdown.isActive.value).toBe(false)
+    expect(countdown.value.value).toBe(0)
+  })
+
+  it('does not start when immediate is false with a numeric interval', async () => {
+    const length = ref(5000)
+    const countdown = useCountdown(length, 1000, {immediate: false})
+
+    const initialValue = countdown.value.value
+
+    vi.advanceTimersByTime(2000)
+    await nextTick()
+
+    expect(countdown.isActive.value).toBe(false)
+    expect(countdown.value.value).toBe(initialValue)
+  })
+
+  it('only updates on the given numeric interval', async () => {
+    const length = ref(5000)
+    const countdown = useCountdown(length, 1000)
+
+    const initialValue = countdown.value.value
+
+    vi.advanceTimersByTime(500)
+    await nextTick()
+
+    expect(countdown.value.value).toBe(initialValue)
+
+    vi.advanceTimersByTime(500)
+    await nextTick()
+
+    expect(countdown.value.value).toBeLessThan(initialValue)
   })
 
   it('countdown decreases over time', async () => {
