@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/bootstrap-vue-next/bootstrap-vue-next/compare/bootstrapvuenext-v1.5.0...bootstrapvuenext-v1.5.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **useCountdown:** stop BAlert and BToast hiding themselves with @vueuse/core 15 ([#3404](https://github.com/bootstrap-vue-next/bootstrap-vue-next/issues/3404)) ([e622fcd](https://github.com/bootstrap-vue-next/bootstrap-vue-next/commit/e622fcd7de1ef525a885e07d8e33e443741f0875))
+
 ## [1.5.0](https://github.com/bootstrap-vue-next/bootstrap-vue-next/compare/bootstrapvuenext-v1.4.2...bootstrapvuenext-v1.5.0) (2026-12-11)
 
 
