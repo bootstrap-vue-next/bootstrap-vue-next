@@ -175,10 +175,12 @@ const computedMin = computed(() =>
   Number.isNaN(minNumber.value) ? defaultValues.min : minNumber.value
 )
 
-// Counts the decimals of a number, also when it is written with an exponent: 1.5e-7 has 8
+// Counts the decimals of a number, also when it is written with an exponent: 1.5e-7 has 8.
+// It stops at 100, the most that toFixed and Intl.NumberFormat accept
 const countDecimals = (value: number) => {
   const [digits = '', exponent = '0'] = value.toString().split('e')
-  return Math.max((digits.split('.')[1] || '').length - Number(exponent), 0)
+  const decimals = (digits.split('.')[1] || '').length - Number(exponent)
+  return Math.min(Math.max(decimals, 0), 100)
 }
 
 const maxNumber = useToNumber(() => props.max)
@@ -186,14 +188,16 @@ const computedMax = computed(() => {
   const step = computedStep.value
   const min = computedMin.value
   const max = maxNumber.value
-  const steps = (max - min) / step
-  // With decimals the division can end up just below a whole number, (0.7 - 0) / 0.1 is
-  // 6.999999999999999. The max is on a step then, so it can be reached
-  if (Math.abs(Math.round(steps) - steps) < 1e-9) return max
-  // Otherwise it is the last step below the max, rounded like in stepValue. The decimals of min
-  // count too: from 0.05 by 0.1 that step can be 0.45
-  const multiplier = Math.pow(10, Math.max(countDecimals(step), countDecimals(min)))
-  return Math.round((Math.floor(steps) * step + min) * multiplier) / multiplier
+  // Calculating with decimals adds noise, 7 * 0.1 is 0.7000000000000001, so a step is rounded. The
+  // decimals of min count too: from 0.05 by 0.1 a step can be 0.45
+  const decimals = Math.max(countDecimals(step), countDecimals(min))
+  const valueAt = (steps: number) => Number((steps * step + min).toFixed(decimals))
+  const nearest = Math.round((max - min) / step)
+  const difference = valueAt(nearest) - max
+  // The max is on a step if only noise is left: 1 - 0.9 is 0.09999999999999998
+  if (Math.abs(difference) <= Math.min(step * 1e-9, 1e-6)) return max
+  // Otherwise it is lowered to the last step below it
+  return valueAt(difference > 0 ? nearest - 1 : nearest)
 })
 
 const repeatDelayNumber = useToNumber(() => props.repeatDelay, {
