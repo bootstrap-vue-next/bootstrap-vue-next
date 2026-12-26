@@ -380,11 +380,13 @@ const addTag = (tag?: string): void => {
   const validTags: string[] = []
 
   for (const newTag of newTags) {
-    if (newTag === '' || isDuplicate.value || !props.tagValidator(newTag)) {
+    const currentTags = [...modelValue.value, ...validTags]
+
+    if (newTag === '' || currentTags.includes(newTag) || !props.tagValidator(newTag)) {
       continue
     }
 
-    if (limitNumber.value && isLimitReached.value) {
+    if (limitNumber.value && currentTags.length >= limitNumber.value) {
       break
     }
 

@@ -551,6 +551,18 @@ describe('form-tags', () => {
       expect(emitted![emitted!.length - 1][0]).toEqual(['apple'])
     })
 
+    it('does not add a duplicate tag with surrounding whitespace', async () => {
+      const wrapper = mount(BFormTags, {
+        props: {modelValue: ['apple']},
+      })
+      const input = wrapper.find('.b-form-tags-input')
+      await input.setValue('apple ')
+      await input.trigger('keydown', {key: 'Enter'})
+
+      expect(wrapper.emitted('update:modelValue')!.pop()).toEqual([['apple']])
+      expect(wrapper.emitted('tag-added')).toBeUndefined()
+    })
+
     it('does not add tag on enter when noAddOnEnter is true', async () => {
       const wrapper = mount(BFormTags, {
         props: {noAddOnEnter: true},
@@ -682,6 +694,40 @@ describe('form-tags', () => {
 
       expect(wrapper.emitted('update:modelValue')).toBeDefined()
       expect(wrapper.emitted('update:modelValue')![0][0]).toEqual(['apple'])
+    })
+
+    it('does not add a duplicate tag when typing the separator', async () => {
+      const wrapper = mount(BFormTags, {
+        props: {modelValue: ['apple'], separator: ','},
+      })
+      await wrapper.find('.b-form-tags-input').setValue('apple,')
+
+      expect(wrapper.emitted('update:modelValue')!.pop()).toEqual([['apple']])
+      expect(wrapper.emitted('tag-added')).toBeUndefined()
+    })
+
+    it('skips duplicates when adding several tags at once', async () => {
+      const wrapper = mount(BFormTags, {
+        props: {modelValue: ['apple'], separator: ','},
+      })
+      const input = wrapper.find('.b-form-tags-input')
+      await input.setValue('apple,pear,pear,fig')
+      await input.trigger('keydown', {key: 'Enter'})
+
+      expect(wrapper.emitted('update:modelValue')!.pop()).toEqual([['apple', 'pear', 'fig']])
+      expect(wrapper.emitted('tag-added')!.pop()).toEqual([['pear', 'fig']])
+    })
+
+    it('stops at the limit when adding several tags at once', async () => {
+      const wrapper = mount(BFormTags, {
+        props: {modelValue: ['apple'], separator: ',', limit: 2},
+      })
+      const input = wrapper.find('.b-form-tags-input')
+      await input.setValue('pear,fig,kiwi')
+      await input.trigger('keydown', {key: 'Enter'})
+
+      expect(wrapper.emitted('update:modelValue')!.pop()).toEqual([['apple', 'pear']])
+      expect(wrapper.emitted('tag-added')!.pop()).toEqual([['pear']])
     })
 
     it('supports array of separators', async () => {
