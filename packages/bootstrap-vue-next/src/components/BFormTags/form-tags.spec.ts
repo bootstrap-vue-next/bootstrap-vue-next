@@ -720,6 +720,17 @@ describe('form-tags', () => {
       expect(invalidFeedback.text()).toContain('Too short')
     })
 
+    it('hides feedback but emits invalid tags when invalidTagText is empty', async () => {
+      const wrapper = mount(BFormTags, {
+        props: {tagValidator: () => false, invalidTagText: ''},
+      })
+
+      await wrapper.get('.b-form-tags-input').setValue('ab')
+
+      expect(wrapper.find('.invalid-feedback').exists()).toBe(false)
+      expect(wrapper.emitted('tag-state')).toEqual([[[], ['ab'], []]])
+    })
+
     it('does not add invalid tags', async () => {
       const wrapper = mount(BFormTags, {
         props: {
@@ -775,6 +786,17 @@ describe('form-tags', () => {
       const duplicateText = wrapper.find('small.form-text')
       expect(duplicateText.exists()).toBe(true)
       expect(duplicateText.text()).toContain('Already exists')
+    })
+
+    it('hides feedback but emits duplicates when duplicateTagText is empty', async () => {
+      const wrapper = mount(BFormTags, {
+        props: {modelValue: ['apple'], duplicateTagText: ''},
+      })
+
+      await wrapper.get('.b-form-tags-input').setValue('apple')
+
+      expect(wrapper.find('small.form-text').exists()).toBe(false)
+      expect(wrapper.emitted('tag-state')).toEqual([[[], [], ['apple']]])
     })
   })
 
