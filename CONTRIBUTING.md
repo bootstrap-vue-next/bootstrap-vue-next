@@ -390,9 +390,9 @@ In general, always be careful when clicking external links. As programmers, it s
 
 ## For Collaborators: Making a New Release
 
-Bootstrap Vue 3 uses <https://github.com/googleapis/release-please> to automate releases using workflows. The `.github/workflows/release-please.yaml` workflow will auto-generate releases when using conventional commits. We encourage all commit messages to follow conventional commit guidelines to keep commits clean and automate releases
+On pushes to `main`, the [release workflow](./.github/workflows/release-main.yaml) runs [Release Please](https://github.com/googleapis/release-please) to prepare release pull requests from conventional commits.
 
-The workflow `.github/workflows/npm-publish.yaml` will then auto-publish at <https://www.npmjs.com/package/bootstrap-vue-next>
+When merging a release PR creates a release for `bootstrap-vue-next`, the same workflow publishes [the package to npm](https://www.npmjs.com/package/bootstrap-vue-next) with the `latest` tag.
 
 ## For Collaborators: Manual Releases
 
