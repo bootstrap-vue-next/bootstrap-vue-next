@@ -379,6 +379,32 @@ describe('form-tags', () => {
       const $smallElement = wrapper.get('small')
       expect($smallElement.text()).toBe('Tag limit reached')
     })
+
+    it('shows limitTagsText and disables the add button when v-model exceeds the limit', async () => {
+      const wrapper = mount(BFormTags, {
+        props: {limit: 2, modelValue: ['apple', 'orange', 'pear']},
+      })
+      await wrapper.get('.b-form-tags-input').setValue('fig')
+
+      expect(wrapper.get('small').text()).toBe('Tag limit reached')
+      expect(wrapper.get('.b-form-tags-button').attributes('disabled')).toBeDefined()
+
+      await wrapper.setProps({modelValue: ['apple']})
+
+      expect(wrapper.find('small').exists()).toBe(false)
+      expect(wrapper.get('.b-form-tags-button').attributes('disabled')).toBeUndefined()
+    })
+
+    it('does not limit tags when limit is negative', async () => {
+      const wrapper = mount(BFormTags, {
+        props: {limit: -1, modelValue: ['apple']},
+      })
+      const input = wrapper.get('.b-form-tags-input')
+      await input.setValue('pear')
+      await input.trigger('keydown', {key: 'Enter'})
+
+      expect(wrapper.emitted('update:modelValue')!.pop()).toEqual([['apple', 'pear']])
+    })
   })
 
   describe('feedbackAriaLive behavior', () => {
@@ -804,6 +830,16 @@ describe('form-tags', () => {
   })
 
   describe('duplicate tag detection', () => {
+    it('reports a duplicate with surrounding whitespace', async () => {
+      const wrapper = mount(BFormTags, {
+        props: {modelValue: ['apple']},
+      })
+      await wrapper.get('.b-form-tags-input').setValue('apple ')
+
+      expect(wrapper.get('small.form-text').text()).toContain('Duplicate tag(s)')
+      expect(wrapper.emitted('tag-state')).toEqual([[[], [], ['apple ']]])
+    })
+
     it('shows duplicate tag text when typing a duplicate', async () => {
       const wrapper = mount(BFormTags, {
         props: {
