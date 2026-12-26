@@ -382,18 +382,18 @@ const addTag = (tag?: string): void => {
     ? tag.split(separatorRegExp.value).map((t) => t.trim())
     : [tag]
   const validTags: string[] = []
+  const seenTags = new Set(modelValue.value)
 
   for (const newTag of newTags) {
-    const currentTags = [...modelValue.value, ...validTags]
-
-    if (newTag === '' || currentTags.includes(newTag) || !props.tagValidator(newTag)) {
+    if (newTag === '' || seenTags.has(newTag) || !props.tagValidator(newTag)) {
       continue
     }
 
-    if (limitNumber.value > 0 && currentTags.length >= limitNumber.value) {
+    if (limitNumber.value > 0 && modelValue.value.length + validTags.length >= limitNumber.value) {
       break
     }
 
+    seenTags.add(newTag)
     validTags.push(newTag)
   }
 
