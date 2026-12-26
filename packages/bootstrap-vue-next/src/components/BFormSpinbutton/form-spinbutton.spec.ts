@@ -594,6 +594,55 @@ describe('form-spinbutton', () => {
       expect(wrapper.find('output').attributes('aria-valuemin')).toBe('10')
     })
 
+    it.each([
+      {min: 0, max: 0.7, step: 0.1, modelValue: 0.6},
+      {min: 1, max: 1.4, step: 0.2, modelValue: 1.2},
+      {min: 0, max: 0.29, step: 0.01, modelValue: 0.28},
+    ])('can step up to a decimal max: %o', async (props) => {
+      const wrapper = mount(BFormSpinbutton, {props})
+      expect(wrapper.find('output').attributes('aria-valuemax')).toBe(String(props.max))
+      await wrapper.find('[aria-label="Increment"]').trigger('mousedown')
+      expect(wrapper.emitted('update:modelValue')).toEqual([[props.max]])
+    })
+
+    it('keeps the max on a step when the max is between two steps', () => {
+      const wrapper = mount(BFormSpinbutton, {props: {min: 0, max: 10, step: 3}})
+      expect(wrapper.find('output').attributes('aria-valuemax')).toBe('9')
+    })
+
+    it.each([
+      {min: 0, max: 0.75, step: 0.1, lastStep: 0.7},
+      {min: 0.05, max: 0.5, step: 0.1, lastStep: 0.45},
+      {min: 0, max: 3.5e-8, step: 1e-8, lastStep: 3e-8},
+      {min: 0, max: 1 - 0.9, step: 0.05, lastStep: 1 - 0.9},
+      {min: -0.9, max: 0, step: 0.3, lastStep: 0},
+      {min: 0, max: 24518919.15, step: 0.55, lastStep: 24518919.15},
+      {min: 0, max: 1, step: 1e10, lastStep: 0},
+      {min: 0, max: 9999999999, step: 1e10, lastStep: 0},
+      {min: 1e-308, max: 10.5, step: 1, lastStep: 10},
+    ])('lowers the max to the last step: %o', async ({lastStep, ...props}) => {
+      const wrapper = mount(BFormSpinbutton, {props})
+      await nextTick()
+      expect(wrapper.find('output').attributes('aria-valuemax')).toBe(String(lastStep))
+      await wrapper.trigger('keydown', {key: 'End', code: 'End'})
+      expect(wrapper.emitted('update:modelValue')).toEqual([[lastStep]])
+    })
+
+    it('can step by a number that is written with an exponent', async () => {
+      const wrapper = mount(BFormSpinbutton, {props: {modelValue: 0, min: 0, max: 1, step: 1e-7}})
+      await wrapper.find('[aria-label="Increment"]').trigger('mousedown')
+      expect(wrapper.emitted('update:modelValue')).toEqual([[1e-7]])
+      expect(wrapper.find('output').text()).toBe('0.0000001')
+    })
+
+    it('renders with a step of more than 100 decimals', () => {
+      const wrapper = mount(BFormSpinbutton, {
+        props: {modelValue: 0, min: 0, max: 1, step: 1e-101, name: 'foo'},
+      })
+      expect(Number(wrapper.find('output').text())).toBe(0)
+      expect(Number(wrapper.find('input[type="hidden"]').attributes('value'))).toBe(0)
+    })
+
     it('sets aria-valuemax to computed max', () => {
       const wrapper = mount(BFormSpinbutton, {props: {min: 0, max: 100, step: 1}})
       expect(wrapper.find('output').attributes('aria-valuemax')).toBe('100')
