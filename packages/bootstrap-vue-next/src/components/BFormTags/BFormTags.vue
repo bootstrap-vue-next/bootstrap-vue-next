@@ -248,11 +248,15 @@ const computedClasses = computed(() => [
   },
 ])
 
-const isDuplicate = computed(() => modelValue.value.includes(inputValue.value))
+const isDuplicate = computed(() => modelValue.value.includes(inputValue.value.trim()))
 const isInvalid = computed(() =>
   inputValue.value === '' ? false : !props.tagValidator(inputValue.value)
 )
-const isLimitReached = computed(() => modelValue.value.length === limitNumber.value)
+const isLimitReached = computed(() =>
+  limitNumber.value > 0
+    ? modelValue.value.length >= limitNumber.value
+    : modelValue.value.length === limitNumber.value
+)
 const disableAddButton = computed(() => !isInvalid.value && !isDuplicate.value)
 
 const onFocusin = (e: Readonly<FocusEvent>): void => {
@@ -378,16 +382,18 @@ const addTag = (tag?: string): void => {
     ? tag.split(separatorRegExp.value).map((t) => t.trim())
     : [tag]
   const validTags: string[] = []
+  const seenTags = new Set(modelValue.value)
 
   for (const newTag of newTags) {
-    if (newTag === '' || isDuplicate.value || !props.tagValidator(newTag)) {
+    if (newTag === '' || seenTags.has(newTag) || !props.tagValidator(newTag)) {
       continue
     }
 
-    if (limitNumber.value && isLimitReached.value) {
+    if (limitNumber.value > 0 && modelValue.value.length + validTags.length >= limitNumber.value) {
       break
     }
 
+    seenTags.add(newTag)
     validTags.push(newTag)
   }
 
