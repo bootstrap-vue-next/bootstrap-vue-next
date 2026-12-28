@@ -33,7 +33,13 @@ import {
 } from '../types/TableTypes'
 import {deepEqual, set} from '../utils/object'
 import {startCase} from '../utils/stringUtils'
-import {formatItem, getDataLabelAttr, getWithGetter, type StackedProps} from '../utils/tableUtils'
+import {
+  formatItem,
+  getByFieldKey,
+  getDataLabelAttr,
+  getWithGetter,
+  type StackedProps,
+} from '../utils/tableUtils'
 import {useDebounceFn} from '../utils/debounce'
 import {useItemTracker} from './useTableLiteHelpers'
 
@@ -192,25 +198,23 @@ export const useTableMapper = <Item>({
     const filterItem = (item: Item): boolean => {
       if (!isTableItem(item)) return true
 
-      return Object.entries(item).some(([key, val]) => {
-        if (
-          val === null ||
-          val === undefined ||
-          key[0] === '_' ||
-          (!filterableValue?.includes(key) && !!filterableValue?.length)
-        )
+      // The key of a field with an accessor does not have to exist on the item
+      const keys = new Set([...Object.keys(item), ...computedFields.value.map((el) => el.key)])
+
+      return [...keys].some((key) => {
+        if (key[0] === '_' || (!filterableValue?.includes(key) && !!filterableValue?.length))
           return false
+
+        const filterField = fieldByKey.value.get(key)
+        const val = getByFieldKey(item, filterField ?? {key})
+        if (val === null || val === undefined) return false
 
         if (typeof filterFunctionValue === 'function') {
           return filterFunctionValue(item, filterResolved.value)
         }
 
         const realVal = (): string => {
-          const filterField = computedFields.value.find((el) => {
-            if (isTableField(el)) return el.key === key
-            return false
-          })
-          if (isTableField(filterField) && !!filterField.filterByFormatted) {
+          if (filterField?.filterByFormatted) {
             const formatter = getFilterFormatter(filterField)
             if (formatter) {
               return String(formatter({value: val, key: String(filterField.key), item}))
