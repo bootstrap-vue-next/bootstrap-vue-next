@@ -53,6 +53,7 @@ export const useFormInput = (
   // still typing, so the control has to keep it until blur. Otherwise the same
   // re-render removes each space before a second word can follow it.
   const untrimmedValue = ref<string | null>(null)
+  const isModelTrimmed = () => untrimmedValue.value?.trim() === modelValue.value?.toString()
 
   const internalUpdateModelValue = useDebounceFn(
     (value: Numberish) => {
@@ -86,17 +87,14 @@ export const useFormInput = (
   watch(modelValue, () => {
     internalUpdateModelValue.cancel()
     pendingValue.value = null
+    if (!isModelTrimmed()) untrimmedValue.value = null
   })
 
   // What the control should actually display: the in-flight value when there is
   // one, otherwise the model, with the whitespace that `.trim` took off it.
   const computedValue = computed(() => {
     if (pendingValue.value !== null) return pendingValue.value
-    const untrimmed = untrimmedValue.value
-    if (untrimmed !== null && untrimmed.trim() === (modelValue.value ?? '').toString()) {
-      return untrimmed
-    }
-    return modelValue.value ?? undefined
+    return (isModelTrimmed() ? untrimmedValue.value : modelValue.value) ?? undefined
   })
 
   const {focused} = useFocus(input, {

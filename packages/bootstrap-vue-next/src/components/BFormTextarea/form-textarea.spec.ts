@@ -748,6 +748,22 @@ describe('form-textarea', () => {
         await wrapper.setProps({modelValue: ''})
         expect(wrapper.element.value).toBe('')
       })
+
+      it.each([
+        {typed: 'hello ', values: ['other', 'hello'], expected: 'hello'},
+        {typed: '  ', values: [null], expected: ''},
+      ])(
+        'does not bring the whitespace of $typed back after the parent sets $values',
+        async ({typed, values, expected}) => {
+          const wrapper = mountTrimmed()
+          wrapper.element.value = typed
+          await wrapper.trigger('input')
+          for (const modelValue of values) {
+            await wrapper.setProps({modelValue})
+          }
+          expect(wrapper.element.value).toBe(expected)
+        }
+      )
     })
   })
 
