@@ -29,7 +29,7 @@
 >
 import {computed, useTemplateRef} from 'vue'
 import {useDefaults} from '../../composables/useDefaults'
-import {getField} from '../../utils/object'
+import {getField, omit} from '../../utils/object'
 import BFormSelectBase from './BFormSelectBase.vue'
 import type {
   BFormSelectExposes,
@@ -83,10 +83,11 @@ const modelValue = defineModel<OptionsValues<Options> | OptionsValues<Options>[]
   default: '' as any,
 })
 
-// Normalize a single simple option using custom field names
+// Normalize a single simple option using custom field names.
+// Its own 'options' key is left out, the base would read it as a group
 const normalizeSimpleOption = (el: object): SelectOption =>
   ({
-    ...(el as Record<string, unknown>),
+    ...omit(el as Record<string, unknown>, ['options']),
     value: getField(el, props.valueField as string),
     text: (getField(el, props.textField as string) as string | undefined) ?? '',
     disabled: (getField(el, props.disabledField as string) as boolean | undefined) ?? false,

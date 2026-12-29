@@ -762,4 +762,21 @@ describe('BFormSelect', () => {
     expect(wrapper.get('optgroup').attributes('label')).toBe('Group')
     expect(wrapper.findAll('option').map((el) => el.text())).toEqual(['a', 'B'])
   })
+
+  it('keeps an option with its own options key selectable when optionsField is another key', () => {
+    const wrapper = mount(BFormSelect, {
+      props: {
+        options: [
+          {value: 7, text: 'Seven', options: ['metadata']},
+          {label: 'Group', children: [{value: 8, text: 'Eight', options: ['metadata']}]},
+        ],
+      },
+      global: {
+        plugins: [createBootstrap({components: {BFormSelect: {optionsField: 'children'}}})],
+      },
+    })
+    expect(wrapper.findAll('optgroup').map((el) => el.attributes('label'))).toEqual(['Group'])
+    expect(wrapper.findAll('option').map((el) => el.text())).toEqual(['Seven', 'Eight'])
+    expect(wrapper.findAll('option').map((el) => el.attributes('value'))).toEqual(['7', '8'])
+  })
 })

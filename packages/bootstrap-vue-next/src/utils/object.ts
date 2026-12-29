@@ -75,9 +75,10 @@ export const get = <TDefault = unknown>(
 /**
  * Reads an option by a field name. A key with that exact name wins over a path such as 'meta.id'.
  */
-export const getField = (option: object, field: string | null | undefined): unknown => {
-  if (!field) return undefined
-  return field in option ? (option as Record<string, unknown>)[field] : get(option, field)
+export const getField = (option: object, field: string | number | null | undefined): unknown => {
+  if (field === null || field === undefined) return undefined
+  if (field in option) return (option as Record<string | number, unknown>)[field]
+  return typeof field === 'string' && field !== '' ? get(option, field) : undefined
 }
 
 /**

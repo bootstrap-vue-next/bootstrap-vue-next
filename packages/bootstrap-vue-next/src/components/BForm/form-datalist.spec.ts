@@ -245,4 +245,16 @@ describe('form-datalist', () => {
     expect(wrapper.get('option').text()).toBe('Seven')
     expect(wrapper.get('option').attributes('value')).toBe('7')
   })
+
+  it.each([1, ''])('reads the value from the key %o when some options do not have it', (key) => {
+    const wrapper = mount(BFormDatalist, {
+      props: {
+        options: [{[key]: 7, text: 'Seven'}, {text: 'Missing'}],
+        valueField: key as never,
+      },
+    })
+    const options = wrapper.findAll('option')
+    expect(options.map((el) => el.text())).toEqual(['Seven', 'Missing'])
+    expect(options.map((el) => el.attributes('value'))).toEqual(['7', undefined])
+  })
 })
