@@ -2438,6 +2438,33 @@ describe('filtering', () => {
     it('does not search an accessor field that is not in the filterable list', () => {
       expect(getRows({filter: 'alice smith', filterable: ['id']})).toHaveLength(0)
     })
+
+    it('does not call an accessor when a custom filterFunction is used', () => {
+      const accessor = vi.fn<(item: PersonWithNested) => string>((item) => item.name.first)
+      const filterFunction = vi.fn<() => boolean>(() => false)
+      expect(
+        getRows({fields: [{key: 'full_name', accessor}], filter: 'a', filterFunction})
+      ).toHaveLength(0)
+      expect(accessor).not.toHaveBeenCalled()
+      expect(filterFunction).toHaveBeenCalledTimes(nestedItems.length)
+    })
+
+    it('calls a custom filterFunction when the accessor of a filterable field returns null', () => {
+      expect(
+        getRows({
+          fields: [{key: 'id', accessor: () => null}],
+          filter: 'a',
+          filterable: ['id'],
+          filterFunction: () => true,
+        })
+      ).toHaveLength(nestedItems.length)
+    })
+
+    it('calls a custom filterFunction when only accessor fields are filterable', () => {
+      expect(
+        getRows({filter: 'a', filterable: ['full_name'], filterFunction: () => true})
+      ).toStrictEqual(['Charlie Brown', 'Alice Smith'])
+    })
   })
 
   it('uses custom filterFunction', () => {

@@ -201,17 +201,24 @@ export const useTableMapper = <Item>({
       // The key of a field with an accessor does not have to exist on the item
       const keys = new Set([...Object.keys(item), ...computedFields.value.map((el) => el.key)])
 
+      const isFilterableKey = (key: string) =>
+        key[0] !== '_' && (!filterableValue?.length || filterableValue.includes(key))
+
+      // A custom filter function gets the whole item, so the accessors are not needed for it
+      if (typeof filterFunctionValue === 'function') {
+        const record: Record<string, unknown> = item
+        const hasFilterableValue = [...keys].some(
+          (key) => isFilterableKey(key) && (!(key in record) || record[key] != null)
+        )
+        return hasFilterableValue && filterFunctionValue(item, filterResolved.value)
+      }
+
       return [...keys].some((key) => {
-        if (key[0] === '_' || (!filterableValue?.includes(key) && !!filterableValue?.length))
-          return false
+        if (!isFilterableKey(key)) return false
 
         const filterField = fieldByKey.value.get(key)
         const val = getByFieldKey(item, filterField ?? {key})
         if (val === null || val === undefined) return false
-
-        if (typeof filterFunctionValue === 'function') {
-          return filterFunctionValue(item, filterResolved.value)
-        }
 
         const realVal = (): string => {
           if (filterField?.filterByFormatted) {
