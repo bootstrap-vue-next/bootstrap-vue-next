@@ -225,13 +225,19 @@ describe('form-datalist', () => {
     expect(options[0].text()).toBe('')
   })
 
-  it('uses global defaults', () => {
+  it.each([
+    [
+      {id: 7, name: 'Seven'},
+      {valueField: 'id', textField: 'name'},
+    ],
+    [{meta: {id: 7, name: 'Seven'}}, {valueField: 'meta.id', textField: 'meta.name'}],
+  ])('uses global defaults for %o', (option, defaults) => {
     const wrapper = mount(BFormDatalist, {
-      props: {options: [{id: 7, name: 'Seven'}]},
+      props: {options: [option]},
       global: {
         plugins: [
           createBootstrap({
-            components: {BFormDatalist: {valueField: 'id', textField: 'name'}},
+            components: {BFormDatalist: defaults},
           }),
         ],
       },

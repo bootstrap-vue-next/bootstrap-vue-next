@@ -733,6 +733,21 @@ describe('BFormSelect', () => {
     expect(override.classes()).toContain('form-select')
   })
 
+  it('reads nested fields from global defaults', () => {
+    const wrapper = mount(BFormSelect, {
+      props: {options: [{meta: {id: 7, name: 'Seven'}}]},
+      global: {
+        plugins: [
+          createBootstrap({
+            components: {BFormSelect: {valueField: 'meta.id', textField: 'meta.name'}},
+          }),
+        ],
+      },
+    })
+    expect(wrapper.get('option').text()).toBe('Seven')
+    expect(wrapper.get('option').attributes('value')).toBe('7')
+  })
+
   it('renders grouped options with field names from global defaults', () => {
     const wrapper = mount(BFormSelect, {
       props: {options: [{title: 'Group', children: ['a', {value: 'b', text: 'B'}]}]},

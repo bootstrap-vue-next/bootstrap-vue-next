@@ -24,6 +24,7 @@
 >
 import {computed} from 'vue'
 import {useDefaults} from '../../composables/useDefaults'
+import {getField} from '../../utils/object'
 import BFormDatalistBase from './BFormDatalistBase.vue'
 import type {BFormDatalistProps, BFormDatalistSlots, SelectOption} from '../../types'
 
@@ -60,12 +61,10 @@ const normalizedOptions = computed(() =>
       return String(el)
     }
     return {
-      value: (el as Record<string, unknown>)[props.valueField as string],
-      text:
-        ((el as Record<string, unknown>)[props.textField as string] as string | undefined) ?? '',
+      value: getField(el as object, props.valueField as string),
+      text: (getField(el as object, props.textField as string) as string | undefined) ?? '',
       disabled:
-        ((el as Record<string, unknown>)[props.disabledField as string] as boolean | undefined) ??
-        false,
+        (getField(el as object, props.disabledField as string) as boolean | undefined) ?? false,
     } as SelectOption
   })
 )

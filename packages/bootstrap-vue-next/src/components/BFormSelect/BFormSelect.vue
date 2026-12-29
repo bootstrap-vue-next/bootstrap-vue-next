@@ -29,6 +29,7 @@
 >
 import {computed, useTemplateRef} from 'vue'
 import {useDefaults} from '../../composables/useDefaults'
+import {getField} from '../../utils/object'
 import BFormSelectBase from './BFormSelectBase.vue'
 import type {
   BFormSelectExposes,
@@ -86,11 +87,9 @@ const modelValue = defineModel<OptionsValues<Options> | OptionsValues<Options>[]
 const normalizeSimpleOption = (el: object): SelectOption =>
   ({
     ...(el as Record<string, unknown>),
-    value: (el as Record<string, unknown>)[props.valueField as string],
-    text: ((el as Record<string, unknown>)[props.textField as string] as string | undefined) ?? '',
-    disabled:
-      ((el as Record<string, unknown>)[props.disabledField as string] as boolean | undefined) ??
-      false,
+    value: getField(el, props.valueField as string),
+    text: (getField(el, props.textField as string) as string | undefined) ?? '',
+    disabled: (getField(el, props.disabledField as string) as boolean | undefined) ?? false,
   }) as SelectOption
 
 const normalizePrimitive = (el: string | number | boolean): SelectOption =>
@@ -104,7 +103,7 @@ const normalizedOptions = computed(() => {
       typeof el !== 'string' &&
       typeof el !== 'number' &&
       typeof el !== 'boolean' &&
-      (el as Record<string, unknown>)[props.optionsField as string] !== undefined
+      getField(el as object, props.optionsField as string) !== undefined
   )
 
   if (hasComplexOptions) {
@@ -114,12 +113,12 @@ const normalizedOptions = computed(() => {
       }
 
       // Check if this is a complex (grouped) option
-      const optionsField = (el as Record<string, unknown>)[props.optionsField as string]
+      const optionsField = getField(el as object, props.optionsField as string)
       if (optionsField !== undefined && Array.isArray(optionsField)) {
         // Complex option with nested options
         const label =
-          ((el as Record<string, unknown>)[props.labelField as string] as string | undefined) ??
-          ((el as Record<string, unknown>)[props.textField as string] as string | undefined) ??
+          (getField(el as object, props.labelField as string) as string | undefined) ??
+          (getField(el as object, props.textField as string) as string | undefined) ??
           ''
         return {
           label,
