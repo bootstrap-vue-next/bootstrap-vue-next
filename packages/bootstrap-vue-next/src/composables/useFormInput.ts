@@ -57,10 +57,11 @@ export const useFormInput = (
 
   const internalUpdateModelValue = useDebounceFn(
     (value: Numberish) => {
-      modelValue.value = value
-      pendingValue.value = null
+      // Before the model, because a listener of the update can blur the control
       untrimmedValue.value =
         modelModifiers.trim === true && typeof value === 'string' ? value : null
+      modelValue.value = value
+      pendingValue.value = null
     },
     () => (modelModifiers.lazy === true ? 0 : debounceNumber.value),
     {maxWait: () => (modelModifiers.lazy === true ? Number.NaN : debounceMaxWaitNumber.value)}

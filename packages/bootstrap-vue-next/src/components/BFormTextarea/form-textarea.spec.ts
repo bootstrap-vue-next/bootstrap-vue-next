@@ -764,6 +764,22 @@ describe('form-textarea', () => {
           expect(wrapper.element.value).toBe(expected)
         }
       )
+
+      it('removes the whitespace when the update listener blurs the field', async () => {
+        const wrapper = mountTrimmed({
+          'onUpdate:modelValue': (modelValue: unknown) => {
+            wrapper.element.blur()
+            wrapper.setProps({modelValue: modelValue as string})
+          },
+        })
+        document.body.append(wrapper.element)
+        wrapper.element.focus()
+        wrapper.element.value = 'hello '
+        await wrapper.trigger('input')
+        await wrapper.setProps({placeholder: 're-render'})
+        expect(wrapper.props('modelValue')).toBe('hello')
+        expect(wrapper.element.value).toBe('hello')
+      })
     })
   })
 
