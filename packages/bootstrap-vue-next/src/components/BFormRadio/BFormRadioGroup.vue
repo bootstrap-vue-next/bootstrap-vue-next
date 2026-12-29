@@ -34,6 +34,7 @@ import type {
   RadioOption,
 } from '../../types'
 import {computed, useTemplateRef} from 'vue'
+import {useDefaults} from '../../composables/useDefaults'
 import BFormRadioGroupBase from './BFormRadioGroupBase.vue'
 
 /**
@@ -48,7 +49,7 @@ import BFormRadioGroupBase from './BFormRadioGroupBase.vue'
  * - Object arrays with 'value' field: modelValue is union of value field types
  * - Use 'as const' on options for literal type inference
  */
-const props = withDefaults(defineProps<Omit<BFormRadioGroupProps<Options>, 'modelValue'>>(), {
+const _props = withDefaults(defineProps<Omit<BFormRadioGroupProps<Options>, 'modelValue'>>(), {
   ariaInvalid: undefined,
   autofocus: false,
   buttonVariant: 'secondary',
@@ -69,6 +70,7 @@ const props = withDefaults(defineProps<Omit<BFormRadioGroupProps<Options>, 'mode
   validated: false,
   valueField: 'value',
 })
+const props = useDefaults(_props, 'BFormRadioGroup')
 
 // Type-safe model value - extracts union from options.
 // NOTE: OptionsValues assumes a static "value" key; custom valueField is not

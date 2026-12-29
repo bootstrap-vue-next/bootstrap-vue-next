@@ -2,6 +2,7 @@ import {afterEach, describe, expect, it} from 'vitest'
 import {enableAutoUnmount, mount} from '@vue/test-utils'
 import BFormCheckbox from './BFormCheckbox.vue'
 import BFormCheckboxGroup from './BFormCheckboxGroup.vue'
+import {createBootstrap} from '../../plugins'
 
 describe('form-checkbox-group', () => {
   enableAutoUnmount(afterEach)
@@ -672,5 +673,23 @@ describe('form-checkbox-group', () => {
       expect((inputs[0].element as HTMLInputElement).checked).toBe(false)
       expect((inputs[1].element as HTMLInputElement).checked).toBe(false)
     })
+  })
+
+  it('uses global defaults', () => {
+    const wrapper = mount(BFormCheckboxGroup, {
+      props: {options: [{id: 7, name: 'Seven'}]},
+      global: {
+        plugins: [
+          createBootstrap({
+            components: {
+              BFormCheckboxGroup: {switches: true, valueField: 'id', textField: 'name'},
+            },
+          }),
+        ],
+      },
+    })
+    expect(wrapper.find('.form-switch').exists()).toBe(true)
+    expect(wrapper.get('label').text()).toBe('Seven')
+    expect(wrapper.get('input').attributes('value')).toBe('7')
   })
 })

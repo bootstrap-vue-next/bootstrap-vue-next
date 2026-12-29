@@ -28,6 +28,7 @@
   "
 >
 import {computed, useTemplateRef} from 'vue'
+import {useDefaults} from '../../composables/useDefaults'
 import BFormSelectBase from './BFormSelectBase.vue'
 import type {
   BFormSelectExposes,
@@ -50,7 +51,7 @@ import type {
  * - Object arrays with 'value' field: modelValue is union of value field types
  * - Use 'as const' on options for literal type inference
  */
-const props = withDefaults(defineProps<Omit<BFormSelectProps<Options>, 'modelValue'>>(), {
+const _props = withDefaults(defineProps<Omit<BFormSelectProps<Options>, 'modelValue'>>(), {
   ariaInvalid: undefined,
   autofocus: false,
   disabled: false,
@@ -70,6 +71,7 @@ const props = withDefaults(defineProps<Omit<BFormSelectProps<Options>, 'modelVal
   textField: 'text',
   valueField: 'value',
 })
+const props = useDefaults(_props, 'BFormSelect')
 defineSlots<BFormSelectSlots<OptionsValues<Options>>>()
 
 // Type-safe model value - single value or array depending on multiple prop.
@@ -148,21 +150,26 @@ const normalizedOptions = computed(() => {
   })
 })
 
-// Forward all props except options (which we normalize), modelValue (handled separately),
-// and field mappings (already used for normalization)
+// Forward all props except options (which we normalize) and modelValue (handled separately).
+// The options are already normalized, so the base must not apply field names from global defaults
 const forwardedProps = computed(() => ({
   ariaInvalid: props.ariaInvalid,
   autofocus: props.autofocus,
   disabled: props.disabled,
+  disabledField: 'disabled',
   form: props.form,
   id: props.id,
+  labelField: 'label',
   multiple: props.multiple,
   name: props.name,
+  optionsField: 'options',
   plain: props.plain,
   required: props.required,
   selectSize: props.selectSize,
   size: props.size,
   state: props.state,
+  textField: 'text',
+  valueField: 'value',
 }))
 
 const base = useTemplateRef('_base')

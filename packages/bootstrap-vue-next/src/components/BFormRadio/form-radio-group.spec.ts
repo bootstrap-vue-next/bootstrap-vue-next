@@ -3,6 +3,7 @@ import {enableAutoUnmount, mount} from '@vue/test-utils'
 import BFormRadioGroup from './BFormRadioGroup.vue'
 import BFormRadio from './BFormRadio.vue'
 import BFormRadioGroupBase from './BFormRadioGroupBase.vue'
+import {createBootstrap} from '../../plugins'
 
 describe('form-radio-group', () => {
   enableAutoUnmount(afterEach)
@@ -623,5 +624,29 @@ describe('form-radio-group', () => {
       const radios = wrapper.findAllComponents(BFormRadio)
       expect(radios).toHaveLength(0)
     })
+  })
+
+  it('uses global defaults', () => {
+    const wrapper = mount(BFormRadioGroup, {
+      props: {options: [{id: 7, name: 'Seven'}]},
+      global: {
+        plugins: [
+          createBootstrap({
+            components: {
+              BFormRadioGroup: {
+                buttons: true,
+                buttonVariant: 'primary',
+                valueField: 'id',
+                textField: 'name',
+              },
+            },
+          }),
+        ],
+      },
+    })
+    expect(wrapper.classes()).toContain('btn-group')
+    expect(wrapper.get('label').classes()).toContain('btn-primary')
+    expect(wrapper.get('label').text()).toBe('Seven')
+    expect(wrapper.get('input').attributes('value')).toBe('7')
   })
 })

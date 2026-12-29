@@ -35,6 +35,7 @@ import type {
   OptionsValues,
 } from '../../types'
 import {computed, useTemplateRef} from 'vue'
+import {useDefaults} from '../../composables/useDefaults'
 import BFormCheckboxGroupBase from './BFormCheckboxGroupBase.vue'
 
 /**
@@ -50,7 +51,7 @@ import BFormCheckboxGroupBase from './BFormCheckboxGroupBase.vue'
  */
 
 // Generic props - type safety happens here
-const props = withDefaults(defineProps<Omit<BFormCheckboxGroupProps<Options>, 'modelValue'>>(), {
+const _props = withDefaults(defineProps<Omit<BFormCheckboxGroupProps<Options>, 'modelValue'>>(), {
   ariaInvalid: undefined,
   autofocus: false,
   buttonVariant: 'secondary',
@@ -72,6 +73,7 @@ const props = withDefaults(defineProps<Omit<BFormCheckboxGroupProps<Options>, 'm
   validated: false,
   valueField: 'value',
 })
+const props = useDefaults(_props, 'BFormCheckboxGroup')
 defineSlots<BFormCheckboxGroupSlots>()
 
 // Type-safe model value - extracts union from options, wraps in array.

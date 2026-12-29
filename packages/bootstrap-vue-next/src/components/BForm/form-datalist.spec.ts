@@ -1,6 +1,7 @@
 import {enableAutoUnmount, mount} from '@vue/test-utils'
 import {afterEach, describe, expect, it} from 'vitest'
 import BFormDatalist from './BFormDatalist.vue'
+import {createBootstrap} from '../../plugins'
 
 describe('form-datalist', () => {
   enableAutoUnmount(afterEach)
@@ -222,5 +223,20 @@ describe('form-datalist', () => {
     })
     const options = wrapper.findAll('option')
     expect(options[0].text()).toBe('')
+  })
+
+  it('uses global defaults', () => {
+    const wrapper = mount(BFormDatalist, {
+      props: {options: [{id: 7, name: 'Seven'}]},
+      global: {
+        plugins: [
+          createBootstrap({
+            components: {BFormDatalist: {valueField: 'id', textField: 'name'}},
+          }),
+        ],
+      },
+    })
+    expect(wrapper.get('option').text()).toBe('Seven')
+    expect(wrapper.get('option').attributes('value')).toBe('7')
   })
 })

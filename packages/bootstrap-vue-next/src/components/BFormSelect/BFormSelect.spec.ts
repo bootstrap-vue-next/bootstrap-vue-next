@@ -2,6 +2,7 @@ import {afterEach, describe, expect, it} from 'vitest'
 import {enableAutoUnmount, mount} from '@vue/test-utils'
 import BFormSelect from './BFormSelect.vue'
 import {h, ref} from 'vue'
+import {createBootstrap} from '../../plugins'
 
 describe('BFormSelect', () => {
   enableAutoUnmount(afterEach)
@@ -714,5 +715,36 @@ describe('BFormSelect', () => {
   it('forwards exposed blur method', () => {
     const wrapper = mount(BFormSelect)
     expect(typeof wrapper.vm.blur).toBe('function')
+  })
+
+  it('uses global defaults', () => {
+    const plugins = [
+      createBootstrap({
+        components: {BFormSelect: {plain: true, valueField: 'id', textField: 'name'}},
+      }),
+    ]
+    const options = [{id: 7, name: 'Seven'}, 'other']
+    const wrapper = mount(BFormSelect, {props: {options}, global: {plugins}})
+    expect(wrapper.classes()).toContain('form-control')
+    expect(wrapper.findAll('option').map((el) => el.text())).toEqual(['Seven', 'other'])
+    expect(wrapper.findAll('option').map((el) => el.attributes('value'))).toEqual(['7', 'other'])
+
+    const override = mount(BFormSelect, {props: {options, plain: false}, global: {plugins}})
+    expect(override.classes()).toContain('form-select')
+  })
+
+  it('renders grouped options with field names from global defaults', () => {
+    const wrapper = mount(BFormSelect, {
+      props: {options: [{title: 'Group', children: ['a', {value: 'b', text: 'B'}]}]},
+      global: {
+        plugins: [
+          createBootstrap({
+            components: {BFormSelect: {optionsField: 'children', labelField: 'title'}},
+          }),
+        ],
+      },
+    })
+    expect(wrapper.get('optgroup').attributes('label')).toBe('Group')
+    expect(wrapper.findAll('option').map((el) => el.text())).toEqual(['a', 'B'])
   })
 })
