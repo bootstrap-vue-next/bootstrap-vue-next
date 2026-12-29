@@ -227,6 +227,8 @@ export const useTableMapper = <Item>({
               return String(formatter({value: val, key: String(filterField.key), item}))
             }
           }
+          // A Date has no own values, so search the text the cell shows
+          if (val instanceof Date) return val.toString()
           return typeof val === 'object' ? JSON.stringify(Object.values(val)) : val.toString()
         }
         const itemValue: string = realVal()

@@ -2428,6 +2428,15 @@ describe('filtering', () => {
       ).toStrictEqual(['alice@example.com'])
     })
 
+    it('searches the displayed text of a Date returned by an accessor', () => {
+      const born: Exclude<TableField<PersonWithNested>, string> = {
+        key: 'born',
+        accessor: (item: PersonWithNested) => new Date(2026, item.id - 1, 15),
+      }
+      const rows = getRows({fields: [born], filter: 'Jan 15 2026', filterable: ['born']})
+      expect(rows).toStrictEqual([String(new Date(2026, 0, 15))])
+    })
+
     it('passes the accessor value to the filterByFormatted formatter', () => {
       const filterByFormatted = ({value}: {value: unknown}) => String(value).replace(' ', '_')
       expect(
