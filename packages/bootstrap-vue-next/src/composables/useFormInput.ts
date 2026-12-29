@@ -41,25 +41,35 @@ export const useFormInput = (
   const stateClass = useStateClass(computedState)
 
   // Holds what the user has typed while a debounced model update is still in
-  // flight, during which the model itself still has the previous value. Vue
-  // re-patches the `value` DOM prop on every re-render, so an unrelated
-  // re-render inside that window resets the field to the stale model and
-  // swallows the keystroke. BFormTextarea's auto-resize does exactly that: it
-  // writes an inline height on each input, so `debounce` + `max-rows` together
-  // dropped characters as you typed.
+  // flight or `.lazy` waits for the change event, during which the model itself
+  // still has the previous value. Vue re-patches the `value` DOM prop on every
+  // re-render, so an unrelated re-render inside that window resets the field to
+  // the stale model and swallows the keystroke. BFormTextarea's auto-resize does
+  // exactly that: it writes an inline height on each input, so `debounce` or
+  // `.lazy` with `max-rows` dropped characters as you typed.
   const pendingValue = ref<Numberish | null>(null)
+
+  // `.trim` takes the surrounding whitespace off the model while the user is
+  // still typing, so the control has to keep it until blur. Otherwise the same
+  // re-render removes each space before a second word can follow it.
+  const untrimmedValue = ref<string | null>(null)
 
   const internalUpdateModelValue = useDebounceFn(
     (value: Numberish) => {
       modelValue.value = value
       pendingValue.value = null
+      untrimmedValue.value =
+        modelModifiers.trim === true && typeof value === 'string' ? value : null
     },
     () => (modelModifiers.lazy === true ? 0 : debounceNumber.value),
     {maxWait: () => (modelModifiers.lazy === true ? Number.NaN : debounceMaxWaitNumber.value)}
   )
 
   const updateModelValue = (value: Numberish, force = false, immediate = false) => {
-    if (modelModifiers.lazy === true && force === false) return
+    if (modelModifiers.lazy === true && force === false) {
+      pendingValue.value = value
+      return
+    }
     if (immediate) {
       pendingValue.value = null
       modelValue.value = value
@@ -79,8 +89,15 @@ export const useFormInput = (
   })
 
   // What the control should actually display: the in-flight value when there is
-  // one, otherwise the model.
-  const computedValue = computed(() => pendingValue.value ?? modelValue.value ?? undefined)
+  // one, otherwise the model, with the whitespace that `.trim` took off it.
+  const computedValue = computed(() => {
+    if (pendingValue.value !== null) return pendingValue.value
+    const untrimmed = untrimmedValue.value
+    if (untrimmed !== null && untrimmed.trim() === (modelValue.value ?? '').toString()) {
+      return untrimmed
+    }
+    return modelValue.value ?? undefined
+  })
 
   const {focused} = useFocus(input, {
     initialValue: props.autofocus,
@@ -165,6 +182,7 @@ export const useFormInput = (
     // otherwise it would keep shadowing the model after blur.
     internalUpdateModelValue.cancel()
     pendingValue.value = null
+    untrimmedValue.value = null
     if (modelValue.value !== nextModel) {
       updateModelValue(nextModel, true, true)
     }
