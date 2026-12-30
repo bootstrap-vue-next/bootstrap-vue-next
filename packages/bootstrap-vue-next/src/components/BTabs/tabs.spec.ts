@@ -1,4 +1,4 @@
-import {enableAutoUnmount, mount} from '@vue/test-utils'
+import {enableAutoUnmount, flushPromises, mount} from '@vue/test-utils'
 import {h, nextTick, ref} from 'vue'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import BTabs from './BTabs.vue'
@@ -1247,6 +1247,37 @@ describe('tabs', () => {
     // Should remain on first tab since event was prevented
     expect(buttons[0].classes()).toContain('active')
     expect(buttons[1].classes()).not.toContain('active')
+  })
+
+  it('can still change the tab after the activate-tab event was cancelled', async () => {
+    const wrapper = mount({
+      template: `
+        <BTabs v-model:index="index" @activate-tab="prevent && $event.event.preventDefault()">
+          <BTab title="First">one</BTab>
+          <BTab title="Second">two</BTab>
+          <BTab title="Third">three</BTab>
+        </BTabs>
+      `,
+      data: () => ({index: 0, prevent: false}),
+      components: {BTabs, BTab},
+    })
+    await flushPromises()
+    const click = async (title: string, prevent: boolean) => {
+      await wrapper.setData({prevent})
+      await wrapper
+        .findAll('button')
+        .find((button) => button.text() === title)
+        ?.trigger('click')
+      await flushPromises()
+      return [wrapper.get('.nav-link.active').text(), wrapper.vm.index]
+    }
+
+    expect(await click('Second', true)).toEqual(['First', 0])
+    // The same tab again
+    expect(await click('Second', false)).toEqual(['Second', 1])
+    expect(await click('First', true)).toEqual(['Second', 1])
+    // Another tab
+    expect(await click('Third', false)).toEqual(['Third', 2])
   })
 
   // --- Tab id attribute on button ---
