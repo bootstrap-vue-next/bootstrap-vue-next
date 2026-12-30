@@ -501,8 +501,13 @@ watch(
     const isGone = oldLength === 0 && activeId.value === removedGeneratedId
     if ((activeId.value && !isGone) || activeIndex.value >= length) return
     sortTabs()
-    // activeId watcher will update the activeIndex
-    activeId.value = tabs.value[nextIndex(activeIndex.value, 1)]?.id
+    const index = nextIndex(activeIndex.value, 1)
+    if (index === activeIndex.value) {
+      activeId.value = tabs.value[index]?.id
+    } else if (index !== -1) {
+      // activeIndex watcher will update the activeId, unless activate-tab is prevented
+      activeIndex.value = index
+    }
   },
   // The elements of the new tabs are needed to sort them
   {flush: 'post'}

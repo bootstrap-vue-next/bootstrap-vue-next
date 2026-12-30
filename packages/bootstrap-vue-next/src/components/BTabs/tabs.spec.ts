@@ -1336,14 +1336,18 @@ describe('tabs', () => {
             ${model.filter(Boolean).join(' ')}
             @update:model-value="log('update:modelValue')"
             @update:index="log('update:index')"
-            @activate-tab="log('activate-tab')"
+            @activate-tab="onActivateTab"
           >
             <BTab v-for="tab in tabs" :key="tab.title" v-bind="tab">{{ tab.title }} content</BTab>
           </BTabs>
         `,
-        data: () => ({tabs, id: start.id, index: start.index}),
+        data: () => ({tabs, id: start.id, index: start.index, prevent: false}),
         methods: {
           log: (name: string) => events.push(name),
+          onActivateTab({event}: {event: Event}) {
+            events.push('activate-tab')
+            if (this.prevent) event.preventDefault()
+          },
         },
         components: {
           BTabs,
@@ -1365,7 +1369,7 @@ describe('tabs', () => {
       const {load, active, events} = await mountTabs([])
       await load([leave, salary, documents])
       expect(active()).toEqual(['Leave', 'Leave content'])
-      expect(events).toEqual(['update:modelValue', 'update:index', 'activate-tab'])
+      expect(events).toEqual(['update:index', 'activate-tab', 'update:modelValue'])
       await load([leave, salary, documents, {title: 'Reviews'}])
       expect(events).toEqual([])
     })
@@ -1403,6 +1407,13 @@ describe('tabs', () => {
       expect(vm.index).toBe(2)
       await load([leave, salary, documents])
       expect(active()).toEqual(['Documents', 'Documents content'])
+    })
+
+    it('selects no tab when activate-tab is prevented', async () => {
+      const {vm, load, active} = await mountTabs([])
+      vm.prevent = true
+      await load([leave, salary])
+      expect(active()).toEqual([])
     })
 
     it('counts the index in the order on the page', async () => {
