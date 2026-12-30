@@ -489,7 +489,28 @@ const sortTabs = () => {
   }
 }
 
+// The generated id of an active tab that was removed, no later tab can have it again
+let removedGeneratedId: string | undefined
+
+// Tabs can also arrive after mount, for example from a v-for over loaded data. An active id wins, its
+// tab may still come. Without one, select the tab at the index, or the first enabled tab
+watch(
+  () => tabsInternal.value.length,
+  (length, oldLength) => {
+    if (!initialized) return
+    const isGone = oldLength === 0 && activeId.value === removedGeneratedId
+    if ((activeId.value && !isGone) || activeIndex.value >= length) return
+    sortTabs()
+    // activeId watcher will update the activeIndex
+    activeId.value = tabs.value[nextIndex(activeIndex.value, 1)]?.id
+  },
+  // The elements of the new tabs are needed to sort them
+  {flush: 'post'}
+)
+
 const unregisterTab = (id: string) => {
+  // This is the internal id, so it only equals an active id that was generated
+  if (activeId.value === id) removedGeneratedId = id
   tabsInternal.value = tabsInternal.value.filter((t) => t.value.internalId !== id)
 }
 
