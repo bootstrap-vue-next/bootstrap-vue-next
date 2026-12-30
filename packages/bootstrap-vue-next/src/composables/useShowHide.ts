@@ -579,8 +579,9 @@ export const useShowHide = (
           localNoAnimation.value = false
         })
       }
+      // A show that starts before this frame needs the content that the frame would remove
       requestAnimationFrame(() => {
-        if (!localTemporaryHide.value) renderRef.value = false
+        if (!localTemporaryHide.value && transition?.type !== 'show') renderRef.value = false
       })
       _Resolve?.(leaveTrigger || '')
       _Promise = undefined
@@ -662,7 +663,7 @@ export const useShowHide = (
       onAfterLeave: () => {
         backdropReady.value = false
         requestAnimationFrame(() => {
-          renderBackdropRef.value = false
+          if (transition?.type !== 'show') renderBackdropRef.value = false
         })
       },
     } satisfies TransitionProps,
