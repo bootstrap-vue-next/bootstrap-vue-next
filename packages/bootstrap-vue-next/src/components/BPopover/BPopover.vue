@@ -53,7 +53,6 @@ import {
   type Alignment,
   arrow as arrowMiddleware,
   autoPlacement,
-  autoUpdate,
   type Boundary,
   flip,
   hide as hideMiddleware,
@@ -61,7 +60,6 @@ import {
   type Middleware,
   offset as offsetMiddleware,
   type Placement as FloatingPlacement,
-  type ReferenceElement,
   type RootBoundary,
   shift,
   size as sizeMiddleware,
@@ -90,6 +88,7 @@ import {isBoundary, isRootBoundary, resolveBootstrapPlacement} from '../../utils
 import {getElement} from '../../utils/getElement'
 import {warn} from '../../utils/console'
 import ConditionalTeleport from '../ConditionalTeleport.vue'
+import {useFloatingAutoUpdate} from '../../composables/useFloatingAutoUpdate'
 import {useShowHide} from '../../composables/useShowHide'
 import {getSafeDocument, getSafeWindow} from '../../utils/dom'
 
@@ -257,7 +256,12 @@ const {floatingStyles, middlewareData, placement, update} = useFloating(
 
 const arrowStyle = ref<CSSProperties>({position: 'absolute'})
 
-let cleanup: ReturnType<typeof autoUpdate> | undefined
+const {start: startAutoUpdate, stop: stopAutoUpdate} = useFloatingAutoUpdate(
+  referenceElement,
+  floatingElement,
+  update,
+  () => props.realtime
+)
 const {
   showRef,
   hide,
@@ -275,23 +279,8 @@ const {
 } = useShowHide(
   {modelValue, props, emit: emit as EmitFn, element: floatingElement, id: computedId},
   {
-    showFn: () => {
-      update()
-      nextTick(() => {
-        cleanup = autoUpdate(
-          referenceElement.value as ReferenceElement,
-          floatingElement.value as HTMLElement,
-          update,
-          {animationFrame: props.realtime}
-        )
-      })
-    },
-    hideFn: () => {
-      if (cleanup) {
-        cleanup()
-        cleanup = undefined
-      }
-    },
+    showFn: startAutoUpdate,
+    hideFn: stopAutoUpdate,
   }
 )
 
