@@ -1037,6 +1037,34 @@ describe('dropdown', () => {
       expect(updates).not.toHaveBeenCalled()
     })
 
+    it('remounts a component when the owner switches the slot template', async () => {
+      const Item = defineComponent({
+        props: {label: {type: String, required: true}},
+        setup: (props) => {
+          const initial = props.label
+          return () => h('li', initial)
+        },
+      })
+      const other = ref(false)
+      const wrapper = mount(
+        {
+          components: {BDropdown, Item},
+          setup: () => ({other}),
+          template: `
+            <BDropdown>
+              <template v-if="other" #default><Item label="second" /></template>
+              <template v-else #default><Item label="first" /></template>
+            </BDropdown>
+          `,
+        },
+        {attachTo: document.body}
+      )
+      expect(wrapper.get('li').text()).toBe('first')
+      other.value = true
+      await nextTick()
+      expect(wrapper.get('li').text()).toBe('second')
+    })
+
     it('follows the data of the owner', async () => {
       const label = ref('first')
       const extra = ref(false)

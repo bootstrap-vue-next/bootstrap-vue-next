@@ -1,5 +1,5 @@
 <script lang="ts">
-import {defineComponent, type PropType, type Slot} from 'vue'
+import {defineComponent, type PropType, renderSlot, type Slot} from 'vue'
 
 /**
  * Renders a slot in a component of its own.
@@ -22,6 +22,7 @@ export default defineComponent({
       default: () => ({}),
     },
   },
-  setup: (props) => () => props.content?.(props.scope),
+  // `renderSlot` keeps the key of a `v-if` branch, so switching the slot template remounts the content
+  setup: (props) => () => renderSlot({default: props.content}, 'default', props.scope),
 })
 </script>
