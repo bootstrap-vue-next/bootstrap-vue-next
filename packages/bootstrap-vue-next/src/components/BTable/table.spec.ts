@@ -545,6 +545,27 @@ describe('object-persistence', () => {
         expect($trs[2].classes()).toContain('selected')
         expect($trs[3].classes()).toContain('selected')
       })
+      it('selects the clicked range on the second page', async () => {
+        const wrapper = mount(BTable, {
+          props: {
+            'items': [1, 2, 3, 4, 5, 6].map((id) => ({id})),
+            'primaryKey': 'id',
+            'selectable': true,
+            'selectMode': 'range' as const,
+            'perPage': 3,
+            'currentPage': 2,
+            'selectedItems': [],
+            'onUpdate:selectedItems': (value) => wrapper.setProps({selectedItems: value}),
+          },
+        })
+        const [first, , last] = wrapper.findAll('tbody tr')
+        await first.trigger('click')
+        await last.trigger('click', {shiftKey: true})
+
+        expect(wrapper.emitted('update:selectedItems')?.at(-1)).toEqual([[4, 5, 6]])
+        expect(wrapper.findAll('tbody tr.selected')).toHaveLength(3)
+        expect(wrapper.emitted('row-clicked')?.at(-1)?.[0]).toMatchObject({index: 2})
+      })
       it('shift click correct order', async () => {
         const wrapper = mount(BTable, {
           props: {

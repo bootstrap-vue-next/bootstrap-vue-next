@@ -306,6 +306,7 @@ const expandedItemsController = useItemExpansion({
 const {
   items: computedItems,
   displayItems: computedDisplayItems,
+  pageOffset,
   getStringValue,
   fields: computedFields,
   isFilterableTable,
@@ -414,7 +415,8 @@ const boundBTableLiteEmits = {
     if (!props.noSelectOnClick) {
       selectedItemsController.handleRowSelection({
         item,
-        index,
+        // Range selection uses the full filtered and sorted list.
+        index: pageOffset.value + index,
         shiftClicked: event.shiftKey,
         ctrlClicked: event.ctrlKey,
         metaClicked: event.metaKey,

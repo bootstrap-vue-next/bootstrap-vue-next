@@ -287,21 +287,21 @@ export const useTableMapper = <Item>({
     return mappedItems
   })
 
-  const computedDisplayItems = computed<Item[]>(() => {
+  const computedPage = computed(() => {
     const perPageNumber = toValue(pagination.perPage)
     const currentPageNumber = toValue(pagination.currentPage)
     if (
       Number.isNaN(perPageNumber) ||
       (usesProviderResolved.value && !toValue(provider.noProviderPaging))
     ) {
-      return computedItems.value
+      return {items: computedItems.value, offset: 0}
     }
 
-    return computedItems.value.slice(
-      (currentPageNumber - 1) * (perPageNumber || Number.POSITIVE_INFINITY),
-      currentPageNumber * (perPageNumber || Number.POSITIVE_INFINITY)
-    )
+    const pageSize = perPageNumber || Number.POSITIVE_INFINITY
+    const offset = currentPageNumber === 1 ? 0 : (currentPageNumber - 1) * pageSize
+    return {items: computedItems.value.slice(offset, currentPageNumber * pageSize), offset}
   })
+  const computedDisplayItems = computed(() => computedPage.value.items)
 
   watch(filterResolved, () => {
     pagination.currentPage.value = 1
@@ -313,6 +313,7 @@ export const useTableMapper = <Item>({
   return {
     items: computedItems,
     displayItems: computedDisplayItems,
+    pageOffset: computed(() => computedPage.value.offset),
     getStringValue,
     fields: computedFields,
     isFilterableTable,
