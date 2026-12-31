@@ -646,6 +646,55 @@ describe('form-input', () => {
       expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['debounced'])
       vi.useRealTimers()
     })
+
+    it('flushes debounce on change', async () => {
+      vi.useFakeTimers()
+      const wrapper = mount(BFormInput, {props: {modelValue: '', debounce: 500}})
+      wrapper.element.value = 'debounced'
+      await wrapper.trigger('input')
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      await wrapper.trigger('change')
+      expect(wrapper.emitted('update:modelValue')).toEqual([['debounced']])
+      // The cancelled timer must not emit a second time
+      vi.advanceTimersByTime(500)
+      expect(wrapper.emitted('update:modelValue')).toHaveLength(1)
+      vi.useRealTimers()
+    })
+
+    it('has the typed value in the model when Enter submits the form', async () => {
+      vi.useFakeTimers()
+      const submitted: string[] = []
+      const wrapper = mount({
+        components: {BFormInput},
+        data: () => ({name: 'old'}),
+        methods: {
+          save(this: {name: string}) {
+            submitted.push(this.name)
+          },
+        },
+        template: `<form @submit.prevent="save"><BFormInput v-model="name" :debounce="500" /></form>`,
+      })
+      const input = wrapper.get('input')
+      input.element.value = 'new'
+      await input.trigger('input')
+      // Browsers fire `change` and then `submit` when Enter is pressed, with no blur
+      await input.trigger('change')
+      await wrapper.get('form').trigger('submit')
+      expect(submitted).toEqual(['new'])
+      vi.useRealTimers()
+    })
+
+    it('drops the pending update when the text is back to the model value on change', async () => {
+      vi.useFakeTimers()
+      const wrapper = mount(BFormInput, {props: {modelValue: 'same', debounce: 500}})
+      wrapper.element.value = 'other'
+      await wrapper.trigger('input')
+      wrapper.element.value = 'same'
+      await wrapper.trigger('change')
+      vi.advanceTimersByTime(500)
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      vi.useRealTimers()
+    })
   })
 
   describe('extra attributes pass-through', () => {
