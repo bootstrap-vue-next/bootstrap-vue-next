@@ -7,6 +7,10 @@ import {
   RX_UNDERSCORE,
 } from './constants'
 
+// Georgian has capitals only for text in all caps, not for the start of a word
+const capitalize = (letter: string): string =>
+  /[\u10D0-\u10FF]/.test(letter) ? letter : letter.toUpperCase()
+
 /**
  * @param str
  * @returns
@@ -15,7 +19,7 @@ export const startCase = (str: string): string =>
   str
     .replace(RX_UNDERSCORE, ' ')
     .replace(RX_LOWER_UPPER, (_, $1, $2) => `${$1} ${$2}`)
-    .replace(RX_FIRST_START_SPACE_WORD, (_, $1, $2) => $1 + $2.toUpperCase())
+    .replace(RX_FIRST_START_SPACE_WORD, (_, $1, $2) => $1 + capitalize($2))
 
 /**
  * @param str
@@ -25,7 +29,7 @@ export const titleCase = (str: string): string =>
   str
     .replace(RX_UNDERSCORE, ' ')
     .replace(RX_LOWER_UPPER, (_, $1, $2) => `${$1} ${$2}`)
-    .replace(RX_START_SPACE_WORD, (_, $1, $2) => $1 + $2.toUpperCase())
+    .replace(RX_START_SPACE_WORD, (_, $1, $2) => $1 + capitalize($2))
 
 /**
  * Uppercases the first letter of a string and returns a new string

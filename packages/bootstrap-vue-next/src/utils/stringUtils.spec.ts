@@ -39,6 +39,10 @@ describe('stringUtils', () => {
       expect(startCase('имя_клиента')).toBe('Имя клиента')
       expect(startCase('اسم_العميل')).toBe('اسم العميل')
     })
+
+    it('does not capitalize Georgian letters', () => {
+      expect(startCase('სახელი_გვარი')).toBe('სახელი გვარი')
+    })
   })
 
   describe('titleCase', () => {
