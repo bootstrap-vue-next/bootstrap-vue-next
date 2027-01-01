@@ -214,8 +214,9 @@ They work as documented in vue.js, so there is no longer a need for `trim`, `laz
 As an alternative to the `lazy` modifier prop, `<BFormInput>` optionally supports debouncing user
 input, updating the `v-model` after a period of idle time from when the last character was entered
 by the user. If the user enters a new character (or deletes characters) before the idle timeout
-expires, the timeout is re-started. A `change` or `blur` event updates the `v-model` immediately, so
-the value is up to date when the user submits a form with <kbd>Enter</kbd>.
+expires, the timeout is re-started. A `change` or `blur` event updates the `v-model` immediately.
+Pressing <kbd>Enter</kbd> in a form fires `change` first, unless the text is the same as when the
+input was focused.
 
 To enable debouncing, set the prop `debounce` to any integer greater than zero. The value is
 specified in milliseconds. Setting `debounce` to `0` will disable debouncing.
