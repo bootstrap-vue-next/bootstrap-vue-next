@@ -300,6 +300,53 @@ describe('pagination', () => {
     expect(wrapper.findAll('[role="separator"]').length).toBe(1)
   })
 
+  it.each([1, 2, 3, 4, 5])(
+    'shows every page when the number of pages equals limit (value === %i)',
+    (modelValue) => {
+      const wrapper = mount(BPagination, {
+        props: {totalRows: 5, perPage: 1, modelValue, limit: 5},
+      })
+      expect(wrapper.findAll('[aria-posinset]').map((el) => el.text())).toEqual([
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+      ])
+      expect(wrapper.find('[role="separator"]').exists()).toBe(false)
+    }
+  )
+
+  it('shows every page when limit, firstNumber and lastNumber cover all pages', () => {
+    const wrapper = mount(BPagination, {
+      props: {
+        totalRows: 7,
+        perPage: 1,
+        modelValue: 4,
+        limit: 5,
+        firstNumber: true,
+        lastNumber: true,
+      },
+    })
+    expect(wrapper.findAll('[aria-posinset]').map((el) => el.text())).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+    ])
+  })
+
+  it('hides the pages shown instead of an ellipsis on small screens', () => {
+    const wrapper = mount(BPagination, {
+      props: {totalRows: 5, perPage: 1, modelValue: 3, limit: 5},
+    })
+    const hidden = wrapper.findAll('li.bv-d-sm-down-none').map((el) => el.text())
+    expect(hidden).toEqual(['1', '5'])
+  })
+
   it('does not have ellipses when in the middle and noEllipsis="true"', () => {
     const wrapper = mount(BPagination, {
       props: {
