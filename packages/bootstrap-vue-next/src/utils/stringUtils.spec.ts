@@ -34,6 +34,8 @@ describe('stringUtils', () => {
       expect(startCase('état_civil')).toBe('État civil')
       expect(startCase('größe')).toBe('Größe')
       expect(startCase('dateÉchéance')).toBe('Date Échéance')
+      expect(startCase('cafe\u0301Nom')).toBe('Cafe\u0301 Nom')
+      expect(startCase('ime\u01C5aka')).toBe('Ime \u01C5aka')
       expect(startCase('имя_клиента')).toBe('Имя клиента')
       expect(startCase('اسم_العميل')).toBe('اسم العميل')
     })
