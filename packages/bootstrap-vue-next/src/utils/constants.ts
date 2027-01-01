@@ -14,10 +14,10 @@ export const CODE_SPACE = 32
 export const CODE_UP = 'ArrowUp'
 
 export const RX_UNDERSCORE = /_/g
-export const RX_LOWER_UPPER = /([a-z])([A-Z])/g
+export const RX_LOWER_UPPER = /(\p{Ll})(\p{Lu})/gu
 export const RX_NUMBER = /^[0-9]*\.?[0-9]+$/
-export const RX_START_SPACE_WORD = /(\s|^)(\w)/g
-export const RX_FIRST_START_SPACE_WORD = /(\s|^)(\w)/
+export const RX_START_SPACE_WORD = /(\s|^)([\p{L}\p{N}])/gu
+export const RX_FIRST_START_SPACE_WORD = /(\s|^)([\p{L}\p{N}])/u
 export const RX_SPACE_SPLIT = /\s+/
 export const RX_HASH = /^#/
 export const RX_HASH_ID = /^#[A-Za-z]+[\w\-:.]*$/

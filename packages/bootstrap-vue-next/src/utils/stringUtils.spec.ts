@@ -29,6 +29,14 @@ describe('stringUtils', () => {
     it('only capitalizes the first word', () => {
       expect(startCase('hello world foo')).toBe('Hello world foo')
     })
+
+    it('handles letters outside of ASCII', () => {
+      expect(startCase('état_civil')).toBe('État civil')
+      expect(startCase('größe')).toBe('Größe')
+      expect(startCase('dateÉchéance')).toBe('Date Échéance')
+      expect(startCase('имя_клиента')).toBe('Имя клиента')
+      expect(startCase('اسم_العميل')).toBe('اسم العميل')
+    })
   })
 
   describe('titleCase', () => {
@@ -42,6 +50,10 @@ describe('stringUtils', () => {
 
     it('capitalizes all words', () => {
       expect(titleCase('hello world foo')).toBe('Hello World Foo')
+    })
+
+    it('capitalizes words that start with a letter outside of ASCII', () => {
+      expect(titleCase('état_civil_époux')).toBe('État Civil Époux')
     })
 
     it('handles single word', () => {
