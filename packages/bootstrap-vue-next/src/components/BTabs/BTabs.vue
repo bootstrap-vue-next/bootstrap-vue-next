@@ -403,6 +403,8 @@ watch(activeIndex, (newValue, oldValue) => {
     // this is to make sure we handle case that starts with id change.
     if (activeId.value !== tabs.value[prev]?.id) {
       activeId.value = tabs.value[prev]?.id
+    } else {
+      activeIndex.value = prev
     }
     nextTick(() => {
       if (prev >= 0) {
