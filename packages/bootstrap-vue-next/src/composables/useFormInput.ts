@@ -140,9 +140,15 @@ export const useFormInput = (
       return
     }
 
+    // The user has committed the value (Enter, blur, picking a suggestion), so a
+    // debounced update must not wait any longer. Pressing Enter fires `change`
+    // right before the form's `submit`, without a blur, and the submit handler
+    // would otherwise still read the previous value.
+    internalUpdateModelValue.cancel()
+    pendingValue.value = null
     const nextModel = formattedValue
     if (modelValue.value !== nextModel) {
-      updateModelValue(formattedValue, true)
+      updateModelValue(nextModel, true, true)
     }
   }
 
