@@ -81,12 +81,10 @@
 
 <script setup lang="ts">
 import {
-  autoUpdate,
   type Boundary,
   flip,
   type Middleware,
   offset as offsetMiddleware,
-  type ReferenceElement,
   type RootBoundary,
   shift,
   size as sizeMiddleware,
@@ -115,6 +113,7 @@ import ConditionalTeleport from '../ConditionalTeleport.vue'
 import {isBoundary, isRootBoundary, resolveBootstrapCaret} from '../../utils/floatingUi'
 import {getElement} from '../../utils/getElement'
 import {buttonGroupKey, dropdownInjectionKey, inputGroupKey} from '../../utils/keys'
+import {useFloatingAutoUpdate} from '../../composables/useFloatingAutoUpdate'
 import {useShowHide} from '../../composables/useShowHide'
 import type {BDropdownEmits, BDropdownProps, BDropdownSlots} from '../../types'
 import {getSafeDocument} from '../../utils/dom'
@@ -191,7 +190,11 @@ const rootBoundary = computed<RootBoundary | undefined>(() =>
 )
 
 const referenceElement = computed(() => (!props.split ? splitButton.value : button.value))
-let cleanup: ReturnType<typeof autoUpdate> | undefined
+const {start: startAutoUpdate, stop: stopAutoUpdate} = useFloatingAutoUpdate(
+  referenceElement,
+  floatingElement,
+  () => update()
+)
 
 const {
   showRef,
@@ -207,25 +210,8 @@ const {
 } = useShowHide(
   {modelValue, props, emit: emit as EmitFn, element: referenceElement, id: computedId},
   {
-    showFn: () => {
-      update()
-      nextTick(() => {
-        cleanup = autoUpdate(
-          referenceElement.value as ReferenceElement,
-          floatingElement.value as HTMLElement,
-          update,
-          {
-            animationFrame: false,
-          }
-        )
-      })
-    },
-    hideFn: () => {
-      if (cleanup) {
-        cleanup()
-        cleanup = undefined
-      }
-    },
+    showFn: startAutoUpdate,
+    hideFn: stopAutoUpdate,
   }
 )
 
