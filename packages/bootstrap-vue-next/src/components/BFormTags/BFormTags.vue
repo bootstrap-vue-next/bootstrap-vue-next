@@ -339,6 +339,12 @@ const onChange = (e: Readonly<Event>): void => {
 }
 
 const onKeydown = (e: Readonly<KeyboardEvent>): void => {
+  // keys pressed while composing text belong to the input method;
+  // Safari can end the composition first, leaving only keyCode 229
+  if (e.isComposing || e.keyCode === 229) {
+    return
+  }
+
   if ((e.key === 'Enter' || e.code === 'NumpadEnter') && !props.noAddOnEnter) {
     addTag(inputValue.value)
     return

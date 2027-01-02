@@ -896,6 +896,120 @@ describe('form-tags', () => {
     })
   })
 
+  describe('input method composition', () => {
+    it('does not add a tag on Enter while composing', async () => {
+      const wrapper = mount(BFormTags)
+      const input = wrapper.get<HTMLInputElement>('.b-form-tags-input')
+      await input.setValue('にほ')
+      await input.trigger('keydown', {key: 'Enter', isComposing: true})
+
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      expect(wrapper.emitted('tag-added')).toBeUndefined()
+      expect(input.element.value).toBe('にほ')
+      expect(wrapper.vm.inputValue).toBe('にほ')
+    })
+
+    it('does not add a tag on NumpadEnter while composing', async () => {
+      const wrapper = mount(BFormTags)
+      const input = wrapper.get<HTMLInputElement>('.b-form-tags-input')
+      await input.setValue('にほ')
+      await input.trigger('keydown', {code: 'NumpadEnter', isComposing: true})
+
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      expect(wrapper.emitted('tag-added')).toBeUndefined()
+      expect(input.element.value).toBe('にほ')
+      expect(wrapper.vm.inputValue).toBe('にほ')
+    })
+
+    it('adds a tag on Enter outside composition', async () => {
+      const wrapper = mount(BFormTags)
+      const input = wrapper.get('.b-form-tags-input')
+      await input.setValue('にほ')
+      await input.trigger('keydown', {key: 'Enter', isComposing: false})
+
+      expect(wrapper.emitted('update:modelValue')).toEqual([[['にほ']]])
+      expect(wrapper.emitted('tag-added')).toEqual([[['にほ']]])
+    })
+
+    it('adds a tag on NumpadEnter outside composition', async () => {
+      const wrapper = mount(BFormTags)
+      const input = wrapper.get('.b-form-tags-input')
+      await input.setValue('にほ')
+      await input.trigger('keydown', {code: 'NumpadEnter', isComposing: false})
+
+      expect(wrapper.emitted('update:modelValue')).toEqual([[['にほ']]])
+      expect(wrapper.emitted('tag-added')).toEqual([[['にほ']]])
+    })
+
+    it('does not remove a tag on Backspace while composing', async () => {
+      const wrapper = mount(BFormTags, {
+        props: {modelValue: ['apple'], removeOnDelete: true},
+      })
+      const input = wrapper.get('.b-form-tags-input')
+      // the keydown listener is attached after the first tick
+      await nextTick()
+      await input.trigger('keydown', {key: 'Backspace', isComposing: true})
+
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
+
+    it('does not remove a tag on Delete while composing', async () => {
+      const wrapper = mount(BFormTags, {
+        props: {modelValue: ['apple'], removeOnDelete: true},
+      })
+      const input = wrapper.get('.b-form-tags-input')
+      await nextTick()
+      await input.trigger('keydown', {key: 'Delete', isComposing: true})
+
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
+
+    it('does not add a tag on Enter with keyCode 229', async () => {
+      const wrapper = mount(BFormTags)
+      const input = wrapper.get<HTMLInputElement>('.b-form-tags-input')
+      await input.setValue('にほ')
+      await input.trigger('keydown', {key: 'Enter', keyCode: 229, isComposing: false})
+
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      expect(wrapper.emitted('tag-added')).toBeUndefined()
+      expect(input.element.value).toBe('にほ')
+      expect(wrapper.vm.inputValue).toBe('にほ')
+    })
+
+    it('does not add a tag on NumpadEnter with keyCode 229', async () => {
+      const wrapper = mount(BFormTags)
+      const input = wrapper.get<HTMLInputElement>('.b-form-tags-input')
+      await input.setValue('にほ')
+      await input.trigger('keydown', {code: 'NumpadEnter', keyCode: 229, isComposing: false})
+
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      expect(wrapper.emitted('tag-added')).toBeUndefined()
+      expect(input.element.value).toBe('にほ')
+      expect(wrapper.vm.inputValue).toBe('にほ')
+    })
+
+    it('adds a tag on Enter with keyCode 13', async () => {
+      const wrapper = mount(BFormTags)
+      const input = wrapper.get('.b-form-tags-input')
+      await input.setValue('にほ')
+      await input.trigger('keydown', {key: 'Enter', keyCode: 13, isComposing: false})
+
+      expect(wrapper.emitted('update:modelValue')).toEqual([[['にほ']]])
+      expect(wrapper.emitted('tag-added')).toEqual([[['にほ']]])
+    })
+
+    it('does not remove a tag on Backspace with keyCode 229', async () => {
+      const wrapper = mount(BFormTags, {
+        props: {modelValue: ['apple'], removeOnDelete: true},
+      })
+      const input = wrapper.get('.b-form-tags-input')
+      await nextTick()
+      await input.trigger('keydown', {key: 'Backspace', keyCode: 229, isComposing: false})
+
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
+  })
+
   describe('accessibility', () => {
     it('renders output element for screen readers', () => {
       const wrapper = mount(BFormTags, {
