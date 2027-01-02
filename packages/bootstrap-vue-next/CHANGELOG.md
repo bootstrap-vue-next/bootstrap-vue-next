@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.5.2](https://github.com/bootstrap-vue-next/bootstrap-vue-next/compare/bootstrapvuenext-v1.5.1...bootstrapvuenext-v1.5.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **BFormSpinbutton:** find the last step with very large and very small numbers ([c80f6e7](https://github.com/bootstrap-vue-next/bootstrap-vue-next/commit/c80f6e775493ab2ec105feadbf34537fb8f2ad62))
+* **BFormSpinbutton:** reach the max value with a decimal step ([#3402](https://github.com/bootstrap-vue-next/bootstrap-vue-next/issues/3402)) ([c80f6e7](https://github.com/bootstrap-vue-next/bootstrap-vue-next/commit/c80f6e775493ab2ec105feadbf34537fb8f2ad62))
+* **BFormSpinbutton:** round the max to the decimals of step and min ([c80f6e7](https://github.com/bootstrap-vue-next/bootstrap-vue-next/commit/c80f6e775493ab2ec105feadbf34537fb8f2ad62))
+* **BFormTags:** check duplicates and limit for each added tag ([#3409](https://github.com/bootstrap-vue-next/bootstrap-vue-next/issues/3409)) ([6de9ffb](https://github.com/bootstrap-vue-next/bootstrap-vue-next/commit/6de9ffb95f7dd03e431e8c988644d65aa8fdde81))
+* **BFormTags:** hide invalid and duplicate feedback when its text is empty ([#3407](https://github.com/bootstrap-vue-next/bootstrap-vue-next/issues/3407)) ([d25d6f2](https://github.com/bootstrap-vue-next/bootstrap-vue-next/commit/d25d6f286b5e55c44d9db7a00445e25ea3352c33))
+* **BTable:** capitalize headings that start with a non-ASCII letter ([#3422](https://github.com/bootstrap-vue-next/bootstrap-vue-next/issues/3422)) ([e81516d](https://github.com/bootstrap-vue-next/bootstrap-vue-next/commit/e81516d59bf94d4854f9715e7c9b70c47a1ba21c))
+* **BTable:** select the correct range on paginated rows ([8a146b7](https://github.com/bootstrap-vue-next/bootstrap-vue-next/commit/8a146b77a8c9f4827caa4d88b53d2a03eb461621))
+
 ## [1.5.1](https://github.com/bootstrap-vue-next/bootstrap-vue-next/compare/bootstrapvuenext-v1.5.0...bootstrapvuenext-v1.5.1) (2026-12-19)
 
 
