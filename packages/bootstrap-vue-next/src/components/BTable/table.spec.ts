@@ -2409,6 +2409,94 @@ describe('filtering', () => {
     expect(wrapper.findAll('tbody tr')).toHaveLength(0)
   })
 
+  describe('with an accessor', () => {
+    interface PersonWithNested {
+      id: number
+      name: {first: string; last: string}
+    }
+
+    const nestedItems: TableItem<PersonWithNested>[] = [
+      {id: 1, name: {first: 'Charlie', last: 'Brown'}},
+      {id: 2, name: {first: 'Alice', last: 'Smith'}},
+    ]
+    const fullName: Exclude<TableField<PersonWithNested>, string> = {
+      key: 'full_name',
+      accessor: (item: PersonWithNested) => `${item.name.first} ${item.name.last}`,
+    }
+    const getRows = (props: Record<string, unknown>) =>
+      mount(BTable, {props: {items: nestedItems, fields: [fullName], ...props}})
+        .findAll('tbody tr')
+        .map((row) => row.text())
+
+    it('searches the value of an accessor function', () => {
+      expect(getRows({filter: 'alice smith'})).toStrictEqual(['Alice Smith'])
+      expect(getRows({filter: 'alice smith', filterable: ['full_name']})).toStrictEqual([
+        'Alice Smith',
+      ])
+    })
+
+    it('searches the value of a string accessor', () => {
+      expect(
+        getRows({
+          items: [
+            {id: 1, email: 'charlie@example.com'},
+            {id: 2, email: 'alice@example.com'},
+          ],
+          fields: [{key: 'contact', accessor: 'email'}],
+          filter: 'alice@',
+          filterable: ['contact'],
+        })
+      ).toStrictEqual(['alice@example.com'])
+    })
+
+    it('searches the displayed text of a Date returned by an accessor', () => {
+      const born: Exclude<TableField<PersonWithNested>, string> = {
+        key: 'born',
+        accessor: (item: PersonWithNested) => new Date(2026, item.id - 1, 15),
+      }
+      const rows = getRows({fields: [born], filter: 'Jan 15 2026', filterable: ['born']})
+      expect(rows).toStrictEqual([String(new Date(2026, 0, 15))])
+    })
+
+    it('passes the accessor value to the filterByFormatted formatter', () => {
+      const filterByFormatted = ({value}: {value: unknown}) => String(value).replace(' ', '_')
+      expect(
+        getRows({fields: [{...fullName, filterByFormatted}], filter: 'alice_smith'})
+      ).toStrictEqual(['Alice Smith'])
+    })
+
+    it('does not search an accessor field that is not in the filterable list', () => {
+      expect(getRows({filter: 'alice smith', filterable: ['id']})).toHaveLength(0)
+    })
+
+    it('does not call an accessor when a custom filterFunction is used', () => {
+      const accessor = vi.fn<(item: PersonWithNested) => string>((item) => item.name.first)
+      const filterFunction = vi.fn<() => boolean>(() => false)
+      expect(
+        getRows({fields: [{key: 'full_name', accessor}], filter: 'a', filterFunction})
+      ).toHaveLength(0)
+      expect(accessor).not.toHaveBeenCalled()
+      expect(filterFunction).toHaveBeenCalledTimes(nestedItems.length)
+    })
+
+    it('calls a custom filterFunction when the accessor of a filterable field returns null', () => {
+      expect(
+        getRows({
+          fields: [{key: 'id', accessor: () => null}],
+          filter: 'a',
+          filterable: ['id'],
+          filterFunction: () => true,
+        })
+      ).toHaveLength(nestedItems.length)
+    })
+
+    it('calls a custom filterFunction when only accessor fields are filterable', () => {
+      expect(
+        getRows({filter: 'a', filterable: ['full_name'], filterFunction: () => true})
+      ).toStrictEqual(['Charlie Brown', 'Alice Smith'])
+    })
+  })
+
   it('uses custom filterFunction', () => {
     const filterFn = vi.fn<(item: (typeof filterItems)[0], filter: string) => boolean>(
       (item: (typeof filterItems)[0], filter: string) =>
