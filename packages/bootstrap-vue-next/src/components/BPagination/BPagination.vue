@@ -435,6 +435,9 @@ const showLastButton = computed(() => (noLastButton.value ? 0 : 1))
 const firstPage = computed(() => (props.firstNumber ? 1 : 0))
 const lastPage = computed(() => (props.lastNumber ? 1 : 0))
 const halfLimit = computed(() => Math.floor(limitNumber.value / 2))
+const allPagesFit = computed(
+  () => numberOfPages.value <= limitNumber.value + firstPage.value + lastPage.value
+)
 
 const pages = computed(() => {
   const {value} = computedModelValue
@@ -450,8 +453,13 @@ const pages = computed(() => {
       case LAST_BUTTON:
         return {id: p, ...lastButtonProps.value}
       case FIRST_ELLIPSIS:
-      case LAST_ELLIPSIS:
-        return {id: p, ...ellipsisProps.value}
+      case LAST_ELLIPSIS: {
+        if (!allPagesFit.value) return {id: p, ...ellipsisProps.value}
+        // Only one page is missing here: show it, but hide it on small screens like the ellipsis
+        const page =
+          p === FIRST_ELLIPSIS ? 1 + firstPage.value : numberOfPages.value - lastPage.value
+        return {id: page, ...getPageButtonProps(page, true)}
+      }
       default:
         return {id: p, ...getPageButtonProps(p)}
     }
