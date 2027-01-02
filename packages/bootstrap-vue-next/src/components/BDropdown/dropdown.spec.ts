@@ -1,4 +1,5 @@
 import {enableAutoUnmount, mount} from '@vue/test-utils'
+import {defineComponent, h, nextTick, ref} from 'vue'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import BDropdown from './BDropdown.vue'
 import BButton from '../BButton/BButton.vue'
@@ -1001,6 +1002,129 @@ describe('dropdown', () => {
       const wrapper = mount(BDropdown)
       const $bbutton = wrapper.getComponent(BButton)
       expect($bbutton.props('size')).toBeUndefined()
+    })
+  })
+
+  describe('menu content', () => {
+    /** Counts how often an item placed in the menu is updated */
+    const createCountedItem = () => {
+      const updates = vi.fn<() => void>()
+      const Item = defineComponent({
+        setup:
+          (_, {slots}) =>
+          () =>
+            h('li', slots.default?.()),
+        updated: updates,
+      })
+      return {Item, updates}
+    }
+
+    it('is not updated while the menu opens and closes', async () => {
+      const {Item, updates} = createCountedItem()
+      const wrapper = mount(
+        {
+          components: {BDropdown, Item},
+          template: `<BDropdown><Item>first</Item><Item>second</Item></BDropdown>`,
+        },
+        {attachTo: document.body, global: {stubs: {transition: false}}}
+      )
+      const dropdown = wrapper.getComponent(BDropdown)
+
+      await wrapper.get('button').trigger('click')
+      await vi.waitFor(() => expect(dropdown.emitted('shown')).toHaveLength(1))
+      await wrapper.get('button').trigger('click')
+      await vi.waitFor(() => expect(dropdown.emitted('hidden')).toHaveLength(1))
+      expect(updates).not.toHaveBeenCalled()
+    })
+
+    it('remounts a component when the owner switches the slot template', async () => {
+      const Item = defineComponent({
+        props: {label: {type: String, required: true}},
+        setup: (props) => {
+          const initial = props.label
+          return () => h('li', initial)
+        },
+      })
+      const other = ref(false)
+      const wrapper = mount(
+        {
+          components: {BDropdown, Item},
+          setup: () => ({other}),
+          template: `
+            <BDropdown>
+              <template v-if="other" #default><Item label="second" /></template>
+              <template v-else #default><Item label="first" /></template>
+            </BDropdown>
+          `,
+        },
+        {attachTo: document.body}
+      )
+      expect(wrapper.get('li').text()).toBe('first')
+      other.value = true
+      await nextTick()
+      expect(wrapper.get('li').text()).toBe('second')
+    })
+
+    it('follows the data of the owner', async () => {
+      const label = ref('first')
+      const extra = ref(false)
+      const wrapper = mount(
+        {
+          components: {BDropdown},
+          setup: () => ({label, extra}),
+          template: `
+            <BDropdown>{{ label }}</BDropdown>
+            <BDropdown><template v-if="extra" #default>extra</template></BDropdown>
+          `,
+        },
+        {attachTo: document.body}
+      )
+      const [labelled, conditional] = wrapper.findAll('ul')
+      expect(labelled.text()).toBe('first')
+      expect(conditional.text()).toBe('')
+
+      label.value = 'second'
+      extra.value = true
+      await nextTick()
+      expect(labelled.text()).toBe('second')
+      expect(conditional.text()).toBe('extra')
+
+      extra.value = false
+      await nextTick()
+      expect(conditional.text()).toBe('')
+    })
+
+    it('follows the item of `v-for` that it is created for', async () => {
+      const items = ref([{id: 1, label: 'first'}])
+      const wrapper = mount(
+        {
+          components: {BDropdown},
+          setup: () => ({items}),
+          template: `<BDropdown v-for="item in items" :key="item.id">{{ item.label }}</BDropdown>`,
+        },
+        {attachTo: document.body}
+      )
+      expect(wrapper.get('ul').text()).toBe('first')
+
+      items.value = [{id: 1, label: 'second'}]
+      await nextTick()
+      expect(wrapper.get('ul').text()).toBe('second')
+    })
+
+    it('follows the slot props that it reads', async () => {
+      const wrapper = mount(BDropdown, {
+        attachTo: document.body,
+        props: {modelValue: false},
+        slots: {default: `<template #default="{visible}">{{ visible }}</template>`},
+        global: {stubs: {transition: false}},
+      })
+      expect(wrapper.get('ul').text()).toBe('false')
+
+      await wrapper.setProps({modelValue: true})
+      await vi.waitFor(() => expect(wrapper.get('ul').text()).toBe('true'))
+
+      await wrapper.setProps({disabled: true})
+      expect(wrapper.get('ul').text()).toBe('false')
     })
   })
 })

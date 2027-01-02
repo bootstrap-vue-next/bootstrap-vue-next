@@ -63,16 +63,7 @@
           :role="props.role"
           @click="onClickInside"
         >
-          <slot
-            v-if="contentShowing"
-            :id="computedId"
-            :hide="hide"
-            :show="show"
-            :visible="showRef && !props.disabled"
-            :click="onClickInside"
-            :toggle="onButtonClick"
-            :active="showRef && !props.disabled"
-          />
+          <SlotContent v-if="contentShowing" :content="slots.default" :scope="slotScope" />
         </ul>
       </Transition>
     </ConditionalTeleport>
@@ -101,6 +92,7 @@ import {
   inject,
   nextTick,
   provide,
+  reactive,
   readonly,
   ref,
   toRef,
@@ -112,6 +104,7 @@ import {useId} from '../../composables/useId'
 import BButton from '../BButton/BButton.vue'
 import ConditionalWrapper from '../ConditionalWrapper.vue'
 import ConditionalTeleport from '../ConditionalTeleport.vue'
+import SlotContent from '../SlotContent.vue'
 import {isBoundary, isRootBoundary, resolveBootstrapCaret} from '../../utils/floatingUi'
 import {getElement} from '../../utils/getElement'
 import {buttonGroupKey, dropdownInjectionKey, inputGroupKey} from '../../utils/keys'
@@ -165,7 +158,7 @@ const _props = withDefaults(defineProps<Omit<BDropdownProps, 'modelValue'>>(), {
 })
 const props = useDefaults(_props, 'BDropdown')
 const emit = defineEmits<BDropdownEmits>()
-defineSlots<BDropdownSlots>()
+const slots = defineSlots<BDropdownSlots>()
 
 const computedId = useId(() => props.id, 'dropdown')
 
@@ -417,6 +410,17 @@ const onClickInside = () => {
     hide()
   }
 }
+
+const isMenuVisible = computed(() => showRef.value && !props.disabled)
+const slotScope = reactive({
+  id: computedId,
+  hide,
+  show,
+  visible: isMenuVisible,
+  click: onClickInside,
+  toggle: onButtonClick,
+  active: isMenuVisible,
+})
 
 watch(isVisible, () => {
   update()
