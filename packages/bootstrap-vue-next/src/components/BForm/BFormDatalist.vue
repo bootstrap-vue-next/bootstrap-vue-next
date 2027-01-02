@@ -23,6 +23,8 @@
   "
 >
 import {computed} from 'vue'
+import {useDefaults} from '../../composables/useDefaults'
+import {getField} from '../../utils/object'
 import BFormDatalistBase from './BFormDatalistBase.vue'
 import type {BFormDatalistProps, BFormDatalistSlots, SelectOption} from '../../types'
 
@@ -32,7 +34,7 @@ import type {BFormDatalistProps, BFormDatalistSlots, SelectOption} from '../../t
  * Normalizes typed options and forwards to BFormDatalistBase for rendering.
  * Supports both complex objects and simple scalar types (string, number).
  */
-const props = withDefaults(defineProps<BFormDatalistProps<Item, ValueKey>>(), {
+const _props = withDefaults(defineProps<BFormDatalistProps<Item, ValueKey>>(), {
   disabled: false,
   disabledField: 'disabled' as keyof Item & string,
   id: undefined,
@@ -41,6 +43,7 @@ const props = withDefaults(defineProps<BFormDatalistProps<Item, ValueKey>>(), {
   // @ts-expect-error - ValueKey default doesn't satisfy InferDefault but works at runtime
   valueField: 'value',
 })
+const props = useDefaults(_props, 'BFormDatalist')
 defineSlots<
   BFormDatalistSlots<Item extends Record<string, unknown> ? Item[ValueKey & keyof Item] : Item>
 >()
@@ -58,19 +61,21 @@ const normalizedOptions = computed(() =>
       return String(el)
     }
     return {
-      value: (el as Record<string, unknown>)[props.valueField as string],
-      text:
-        ((el as Record<string, unknown>)[props.textField as string] as string | undefined) ?? '',
+      value: getField(el as object, props.valueField as string),
+      text: (getField(el as object, props.textField as string) as string | undefined) ?? '',
       disabled:
-        ((el as Record<string, unknown>)[props.disabledField as string] as boolean | undefined) ??
-        false,
+        (getField(el as object, props.disabledField as string) as boolean | undefined) ?? false,
     } as SelectOption
   })
 )
 
-// Forward all props except options (which we normalize) and field mappings (already used)
+// Forward all props except options (which we normalize).
+// The options are already normalized, so the base must not apply field names from global defaults
 const forwardedProps = computed(() => ({
   disabled: props.disabled,
+  disabledField: 'disabled',
   id: props.id,
+  textField: 'text',
+  valueField: 'value',
 }))
 </script>

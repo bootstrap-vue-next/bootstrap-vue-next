@@ -1,6 +1,7 @@
 import {enableAutoUnmount, mount} from '@vue/test-utils'
 import {afterEach, describe, expect, it} from 'vitest'
 import BFormDatalist from './BFormDatalist.vue'
+import {createBootstrap} from '../../plugins'
 
 describe('form-datalist', () => {
   enableAutoUnmount(afterEach)
@@ -222,5 +223,38 @@ describe('form-datalist', () => {
     })
     const options = wrapper.findAll('option')
     expect(options[0].text()).toBe('')
+  })
+
+  it.each([
+    [
+      {id: 7, name: 'Seven'},
+      {valueField: 'id', textField: 'name'},
+    ],
+    [{meta: {id: 7, name: 'Seven'}}, {valueField: 'meta.id', textField: 'meta.name'}],
+  ])('uses global defaults for %o', (option, defaults) => {
+    const wrapper = mount(BFormDatalist, {
+      props: {options: [option]},
+      global: {
+        plugins: [
+          createBootstrap({
+            components: {BFormDatalist: defaults},
+          }),
+        ],
+      },
+    })
+    expect(wrapper.get('option').text()).toBe('Seven')
+    expect(wrapper.get('option').attributes('value')).toBe('7')
+  })
+
+  it.each([1, ''])('reads the value from the key %o when some options do not have it', (key) => {
+    const wrapper = mount(BFormDatalist, {
+      props: {
+        options: [{[key]: 7, text: 'Seven'}, {text: 'Missing'}],
+        valueField: key as never,
+      },
+    })
+    const options = wrapper.findAll('option')
+    expect(options.map((el) => el.text())).toEqual(['Seven', 'Missing'])
+    expect(options.map((el) => el.attributes('value'))).toEqual(['7', undefined])
   })
 })

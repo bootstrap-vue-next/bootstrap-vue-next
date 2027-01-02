@@ -34,8 +34,8 @@ Applies identically to `BFormSelect`/`BFormSelectBase` and `BFormCheckboxGroup`/
 
 **Why this pattern:**
 
-- Generic components can't use `useDefaults` (runtime Proxy breaks compile-time inference)
 - Base components get `useDefaults` for free — all props support global defaults
+- Wrapper components call `useDefaults` too: they forward every prop explicitly, and the base only applies a global default to a prop it did not receive
 - Wrapper components handle type-safe option normalization and value extraction
 - Base components are not exported from the public API
 
@@ -500,7 +500,7 @@ The base/wrapper split was primarily motivated by `useDefaults` incompatibility 
 | Aspect            | Base Component         | Wrapper Component         |
 | ----------------- | ---------------------- | ------------------------- |
 | **Generics**      | ❌ No                  | ✅ Yes                    |
-| **useDefaults**   | ✅ Works               | N/A (delegates)           |
+| **useDefaults**   | ✅ Works               | ✅ Before forwarding      |
 | **Rendering**     | ✅ Handles all         | ❌ No (delegates)         |
 | **Normalization** | ❌ Receives normalized | ✅ Performs normalization |
 

@@ -28,6 +28,8 @@
   "
 >
 import {computed, useTemplateRef} from 'vue'
+import {useDefaults} from '../../composables/useDefaults'
+import {getField, omit} from '../../utils/object'
 import BFormSelectBase from './BFormSelectBase.vue'
 import type {
   BFormSelectExposes,
@@ -50,7 +52,7 @@ import type {
  * - Object arrays with 'value' field: modelValue is union of value field types
  * - Use 'as const' on options for literal type inference
  */
-const props = withDefaults(defineProps<Omit<BFormSelectProps<Options>, 'modelValue'>>(), {
+const _props = withDefaults(defineProps<Omit<BFormSelectProps<Options>, 'modelValue'>>(), {
   ariaInvalid: undefined,
   autofocus: false,
   disabled: false,
@@ -70,6 +72,7 @@ const props = withDefaults(defineProps<Omit<BFormSelectProps<Options>, 'modelVal
   textField: 'text',
   valueField: 'value',
 })
+const props = useDefaults(_props, 'BFormSelect')
 defineSlots<BFormSelectSlots<OptionsValues<Options>>>()
 
 // Type-safe model value - single value or array depending on multiple prop.
@@ -80,15 +83,14 @@ const modelValue = defineModel<OptionsValues<Options> | OptionsValues<Options>[]
   default: '' as any,
 })
 
-// Normalize a single simple option using custom field names
+// Normalize a single simple option using custom field names.
+// Its own 'options' key is left out, the base would read it as a group
 const normalizeSimpleOption = (el: object): SelectOption =>
   ({
-    ...(el as Record<string, unknown>),
-    value: (el as Record<string, unknown>)[props.valueField as string],
-    text: ((el as Record<string, unknown>)[props.textField as string] as string | undefined) ?? '',
-    disabled:
-      ((el as Record<string, unknown>)[props.disabledField as string] as boolean | undefined) ??
-      false,
+    ...omit(el as Record<string, unknown>, ['options']),
+    value: getField(el, props.valueField as string),
+    text: (getField(el, props.textField as string) as string | undefined) ?? '',
+    disabled: (getField(el, props.disabledField as string) as boolean | undefined) ?? false,
   }) as SelectOption
 
 const normalizePrimitive = (el: string | number | boolean): SelectOption =>
@@ -102,7 +104,7 @@ const normalizedOptions = computed(() => {
       typeof el !== 'string' &&
       typeof el !== 'number' &&
       typeof el !== 'boolean' &&
-      (el as Record<string, unknown>)[props.optionsField as string] !== undefined
+      getField(el as object, props.optionsField as string) !== undefined
   )
 
   if (hasComplexOptions) {
@@ -112,12 +114,12 @@ const normalizedOptions = computed(() => {
       }
 
       // Check if this is a complex (grouped) option
-      const optionsField = (el as Record<string, unknown>)[props.optionsField as string]
+      const optionsField = getField(el as object, props.optionsField as string)
       if (optionsField !== undefined && Array.isArray(optionsField)) {
         // Complex option with nested options
         const label =
-          ((el as Record<string, unknown>)[props.labelField as string] as string | undefined) ??
-          ((el as Record<string, unknown>)[props.textField as string] as string | undefined) ??
+          (getField(el as object, props.labelField as string) as string | undefined) ??
+          (getField(el as object, props.textField as string) as string | undefined) ??
           ''
         return {
           label,
@@ -148,21 +150,26 @@ const normalizedOptions = computed(() => {
   })
 })
 
-// Forward all props except options (which we normalize), modelValue (handled separately),
-// and field mappings (already used for normalization)
+// Forward all props except options (which we normalize) and modelValue (handled separately).
+// The options are already normalized, so the base must not apply field names from global defaults
 const forwardedProps = computed(() => ({
   ariaInvalid: props.ariaInvalid,
   autofocus: props.autofocus,
   disabled: props.disabled,
+  disabledField: 'disabled',
   form: props.form,
   id: props.id,
+  labelField: 'label',
   multiple: props.multiple,
   name: props.name,
+  optionsField: 'options',
   plain: props.plain,
   required: props.required,
   selectSize: props.selectSize,
   size: props.size,
   state: props.state,
+  textField: 'text',
+  valueField: 'value',
 }))
 
 const base = useTemplateRef('_base')
