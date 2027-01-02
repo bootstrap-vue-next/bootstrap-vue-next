@@ -963,6 +963,51 @@ describe('form-tags', () => {
 
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     })
+
+    it('does not add a tag on Enter with keyCode 229', async () => {
+      const wrapper = mount(BFormTags)
+      const input = wrapper.get<HTMLInputElement>('.b-form-tags-input')
+      await input.setValue('にほ')
+      await input.trigger('keydown', {key: 'Enter', keyCode: 229, isComposing: false})
+
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      expect(wrapper.emitted('tag-added')).toBeUndefined()
+      expect(input.element.value).toBe('にほ')
+      expect(wrapper.vm.inputValue).toBe('にほ')
+    })
+
+    it('does not add a tag on NumpadEnter with keyCode 229', async () => {
+      const wrapper = mount(BFormTags)
+      const input = wrapper.get<HTMLInputElement>('.b-form-tags-input')
+      await input.setValue('にほ')
+      await input.trigger('keydown', {code: 'NumpadEnter', keyCode: 229, isComposing: false})
+
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      expect(wrapper.emitted('tag-added')).toBeUndefined()
+      expect(input.element.value).toBe('にほ')
+      expect(wrapper.vm.inputValue).toBe('にほ')
+    })
+
+    it('adds a tag on Enter with keyCode 13', async () => {
+      const wrapper = mount(BFormTags)
+      const input = wrapper.get('.b-form-tags-input')
+      await input.setValue('にほ')
+      await input.trigger('keydown', {key: 'Enter', keyCode: 13, isComposing: false})
+
+      expect(wrapper.emitted('update:modelValue')).toEqual([[['にほ']]])
+      expect(wrapper.emitted('tag-added')).toEqual([[['にほ']]])
+    })
+
+    it('does not remove a tag on Backspace with keyCode 229', async () => {
+      const wrapper = mount(BFormTags, {
+        props: {modelValue: ['apple'], removeOnDelete: true},
+      })
+      const input = wrapper.get('.b-form-tags-input')
+      await nextTick()
+      await input.trigger('keydown', {key: 'Backspace', keyCode: 229, isComposing: false})
+
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
   })
 
   describe('accessibility', () => {
