@@ -30,18 +30,17 @@ describe('stringUtils', () => {
       expect(startCase('hello world foo')).toBe('Hello world foo')
     })
 
-    it('handles letters outside of ASCII', () => {
-      expect(startCase('état_civil')).toBe('État civil')
-      expect(startCase('größe')).toBe('Größe')
-      expect(startCase('dateÉchéance')).toBe('Date Échéance')
-      expect(startCase('cafe\u0301Nom')).toBe('Cafe\u0301 Nom')
-      expect(startCase('ime\u01C5aka')).toBe('Ime \u01C5aka')
-      expect(startCase('имя_клиента')).toBe('Имя клиента')
-      expect(startCase('اسم_العميل')).toBe('اسم العميل')
-    })
-
-    it('does not capitalize Georgian letters', () => {
-      expect(startCase('სახელი_გვარი')).toBe('სახელი გვარი')
+    it.each([
+      ['accented Latin', 'état_civil', 'État civil'],
+      ['ß inside a word', 'größe', 'Größe'],
+      ['accented camelCase boundary', 'dateÉchéance', 'Date Échéance'],
+      ['combining mark before a boundary', 'cafe\u0301Nom', 'Cafe\u0301 Nom'],
+      ['titlecase letter at a boundary', 'ime\u01C5aka', 'Ime \u01C5aka'],
+      ['Cyrillic', 'имя_клиента', 'Имя клиента'],
+      ['Arabic (no case)', 'اسم_العميل', 'اسم العميل'],
+      ['Georgian (not capitalized)', 'სახელი_გვარი', 'სახელი გვარი'],
+    ])('handles %s', (_, input, expected) => {
+      expect(startCase(input)).toBe(expected)
     })
   })
 
