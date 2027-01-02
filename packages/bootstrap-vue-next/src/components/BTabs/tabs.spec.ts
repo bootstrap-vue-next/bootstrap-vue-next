@@ -1,4 +1,4 @@
-import {enableAutoUnmount, mount} from '@vue/test-utils'
+import {enableAutoUnmount, flushPromises, mount} from '@vue/test-utils'
 import {h, nextTick, ref} from 'vue'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import BTabs from './BTabs.vue'
@@ -1313,6 +1313,156 @@ describe('tabs', () => {
     const buttons = wrapper.findAll('button')
     expect(buttons[0].classes()).not.toContain('active')
     expect(buttons[1].classes()).toContain('active')
+  })
+
+  // --- Tabs added after mount ---
+
+  describe('tabs added after mount', () => {
+    type LateTab = {title: string; id?: string; disabled?: boolean}
+    const leave: LateTab = {title: 'Leave'}
+    const salary: LateTab = {title: 'Salary'}
+    const documents: LateTab = {title: 'Documents'}
+
+    // Like a page that renders its tabs with v-for after an API call
+    const mountTabs = async (tabs: LateTab[], start: {index?: number; id?: string} = {}) => {
+      const events: string[] = []
+      const model = [
+        start.id !== undefined && 'v-model="id"',
+        start.index !== undefined && 'v-model:index="index"',
+      ]
+      const wrapper = mount({
+        template: `
+          <BTabs
+            ${model.filter(Boolean).join(' ')}
+            @update:model-value="log('update:modelValue')"
+            @update:index="log('update:index')"
+            @activate-tab="onActivateTab"
+          >
+            <BTab v-for="tab in tabs" :key="tab.title" v-bind="tab">{{ tab.title }} content</BTab>
+          </BTabs>
+        `,
+        data: () => ({tabs, id: start.id, index: start.index, prevent: false}),
+        methods: {
+          log: (name: string) => events.push(name),
+          onActivateTab({event}: {event: Event}) {
+            events.push('activate-tab')
+            if (this.prevent) event.preventDefault()
+          },
+        },
+        components: {
+          BTabs,
+          BTab,
+        },
+      })
+      await flushPromises()
+      const load = async (value: LateTab[]) => {
+        events.length = 0
+        await wrapper.setData({tabs: value})
+        await flushPromises()
+      }
+      const active = () =>
+        wrapper.findAll('.nav-link.active, .tab-pane.active').map((el) => el.text())
+      return {vm: wrapper.vm, load, active, events}
+    }
+
+    it('selects the first tab and emits each event once', async () => {
+      const {load, active, events} = await mountTabs([])
+      await load([leave, salary, documents])
+      expect(active()).toEqual(['Leave', 'Leave content'])
+      expect(events).toEqual(['update:index', 'activate-tab', 'update:modelValue'])
+      await load([leave, salary, documents, {title: 'Reviews'}])
+      expect(events).toEqual([])
+    })
+
+    it('keeps the events of tabs that are there from the start', async () => {
+      const {events} = await mountTabs([{...leave, id: 'leave'}], {index: -1})
+      expect(events).toEqual(['update:index', 'activate-tab', 'update:modelValue'])
+    })
+
+    it.each([
+      [-1, 'Leave', 0],
+      [0, 'Leave', 0],
+      [1, 'Salary', 1],
+    ])('with v-model:index %s selects the %s tab', async (index, title, newIndex) => {
+      const {vm, load, active} = await mountTabs([], {index})
+      await load([leave, salary, documents])
+      expect(active()).toEqual([title, `${title} content`])
+      expect(vm.index).toBe(newIndex)
+    })
+
+    it.each([1, 2])('keeps the tab that the parent selects %s ticks later', async (ticks) => {
+      const {vm, active} = await mountTabs([], {index: 0})
+      vm.tabs = [leave, salary, documents]
+      for (let i = 0; i < ticks; i++) await nextTick()
+      vm.index = 2
+      await flushPromises()
+      expect(active()).toEqual(['Documents', 'Documents content'])
+      expect(vm.index).toBe(2)
+    })
+
+    it('waits for the tab at the index', async () => {
+      const {vm, load, active} = await mountTabs([leave], {index: 2})
+      await load([leave, salary])
+      expect(active()).toEqual([])
+      expect(vm.index).toBe(2)
+      await load([leave, salary, documents])
+      expect(active()).toEqual(['Documents', 'Documents content'])
+    })
+
+    it('selects no tab when activate-tab is prevented', async () => {
+      const {vm, load, active} = await mountTabs([])
+      vm.prevent = true
+      await load([leave, salary])
+      expect(active()).toEqual([])
+    })
+
+    it('counts the index in the order on the page', async () => {
+      const {vm, load, active} = await mountTabs([documents], {index: 1})
+      await load([leave, salary, documents])
+      expect(active()).toEqual(['Salary', 'Salary content'])
+      expect(vm.index).toBe(1)
+    })
+
+    it('waits for the tab with the v-model id', async () => {
+      const {vm, load, active} = await mountTabs([], {id: 'salary'})
+      await load([{...leave, id: 'leave'}])
+      expect(active()).toEqual([])
+      expect(vm.id).toBe('salary')
+      await load([
+        {...leave, id: 'leave'},
+        {...salary, id: 'salary'},
+      ])
+      expect(active()).toEqual(['Salary', 'Salary content'])
+    })
+
+    it('skips disabled tabs', async () => {
+      const {vm, load, active} = await mountTabs([], {index: 0})
+      await load([{...leave, disabled: true}])
+      expect(active()).toEqual([])
+      expect(vm.index).toBe(0)
+      await load([{...leave, disabled: true}, salary])
+      expect(active()).toEqual(['Salary', 'Salary content'])
+    })
+
+    it('selects the first tab when disabled tabs are replaced', async () => {
+      const {load, active} = await mountTabs([], {index: 0})
+      await load([{...leave, disabled: true}])
+      await load([salary, documents])
+      expect(active()).toEqual(['Salary', 'Salary content'])
+    })
+
+    it('selects a tab again when the tabs are cleared and loaded again', async () => {
+      const {load, active} = await mountTabs([leave, salary], {index: 1})
+      await load([])
+      await load([leave, salary])
+      expect(active()).toEqual(['Leave', 'Leave content'])
+    })
+
+    it('still selects the first tab when the active tab is replaced', async () => {
+      const {load, active} = await mountTabs([leave])
+      await load([salary, documents])
+      expect(active()).toEqual(['Salary', 'Salary content'])
+    })
   })
 
   // --- Inline values in dynamic slots ---
