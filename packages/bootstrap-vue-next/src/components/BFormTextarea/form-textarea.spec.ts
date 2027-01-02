@@ -649,6 +649,27 @@ describe('form-textarea', () => {
         await wrapper.trigger('blur')
         expect(wrapper.emitted('update:modelValue')![0]).toEqual(['hello'])
       })
+
+      it('keeps typed text visible when re-rendered before the change event', async () => {
+        const wrapper = mount(BFormTextarea, {
+          props: {modelValue: '', modelModifiers: {lazy: true}},
+        })
+        wrapper.element.value = 'hello'
+        await wrapper.trigger('input')
+        await wrapper.setProps({placeholder: 're-render'})
+        expect(wrapper.element.value).toBe('hello')
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      })
+
+      it('lets a new modelValue from the parent override uncommitted text', async () => {
+        const wrapper = mount(BFormTextarea, {
+          props: {modelValue: '', modelModifiers: {lazy: true}},
+        })
+        wrapper.element.value = 'hello'
+        await wrapper.trigger('input')
+        await wrapper.setProps({modelValue: 'from parent'})
+        expect(wrapper.element.value).toBe('from parent')
+      })
     })
 
     describe('.trim modifier', () => {
@@ -676,6 +697,87 @@ describe('form-textarea', () => {
         })
         wrapper.element.value = '  hello  '
         await wrapper.trigger('blur')
+        expect(wrapper.element.value).toBe('hello')
+      })
+
+      // Mounts with a parent that writes the trimmed value back, like v-model does
+      const mountTrimmed = (props = {}) => {
+        const wrapper = mount(BFormTextarea, {
+          props: {
+            'modelValue': '',
+            'modelModifiers': {trim: true},
+            'onUpdate:modelValue': (modelValue: unknown) =>
+              wrapper.setProps({modelValue: modelValue as string}),
+            ...props,
+          },
+        })
+        return wrapper
+      }
+
+      it.each(['hello ', ' hello', '  '])(
+        'keeps the whitespace of %j visible when re-rendered while typing',
+        async (typed) => {
+          const wrapper = mountTrimmed()
+          wrapper.element.value = typed
+          await wrapper.trigger('input')
+          await wrapper.setProps({placeholder: 're-render'})
+          expect(wrapper.element.value).toBe(typed)
+          expect(wrapper.props('modelValue')).toBe(typed.trim())
+          await wrapper.trigger('blur')
+          expect(wrapper.element.value).toBe(typed.trim())
+        }
+      )
+
+      it('keeps the whitespace visible after a debounced update', async () => {
+        vi.useFakeTimers()
+        const wrapper = mountTrimmed({debounce: 200})
+        wrapper.element.value = 'hello '
+        await wrapper.trigger('input')
+        vi.advanceTimersByTime(200)
+        await nextTick()
+        await wrapper.setProps({placeholder: 're-render'})
+        expect(wrapper.props('modelValue')).toBe('hello')
+        expect(wrapper.element.value).toBe('hello ')
+        vi.useRealTimers()
+      })
+
+      it('lets a new modelValue from the parent override the typed text', async () => {
+        const wrapper = mountTrimmed()
+        wrapper.element.value = 'hello '
+        await wrapper.trigger('input')
+        await wrapper.setProps({modelValue: ''})
+        expect(wrapper.element.value).toBe('')
+      })
+
+      it.each([
+        {typed: 'hello ', values: ['other', 'hello'], expected: 'hello'},
+        {typed: '  ', values: [null], expected: ''},
+      ])(
+        'does not bring the whitespace of $typed back after the parent sets $values',
+        async ({typed, values, expected}) => {
+          const wrapper = mountTrimmed()
+          wrapper.element.value = typed
+          await wrapper.trigger('input')
+          for (const modelValue of values) {
+            await wrapper.setProps({modelValue})
+          }
+          expect(wrapper.element.value).toBe(expected)
+        }
+      )
+
+      it('removes the whitespace when the update listener blurs the field', async () => {
+        const wrapper = mountTrimmed({
+          'onUpdate:modelValue': (modelValue: unknown) => {
+            wrapper.element.blur()
+            wrapper.setProps({modelValue: modelValue as string})
+          },
+        })
+        document.body.append(wrapper.element)
+        wrapper.element.focus()
+        wrapper.element.value = 'hello '
+        await wrapper.trigger('input')
+        await wrapper.setProps({placeholder: 're-render'})
+        expect(wrapper.props('modelValue')).toBe('hello')
         expect(wrapper.element.value).toBe('hello')
       })
     })
