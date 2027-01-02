@@ -342,4 +342,40 @@ describe('useShowHide', () => {
     expect(mounted.state.showRef.value).toBe(true)
     mounted.wrapper.unmount()
   })
+
+  it('keeps the content and the backdrop when show() lands before the frame that removes them', async () => {
+    vi.useFakeTimers()
+    const emit = vi.fn<(name: string, event: BvTriggerableEvent) => void>()
+    const {state, wrapper} = mountShowHide(emit, {}, true)
+
+    state.hide('ok')
+    await vi.advanceTimersByTimeAsync(1) // hide timer ran: the leave transitions are running
+    for (const hook of state.transitionProps.onAfterLeave as (() => void)[]) hook()
+    state.backdropTransitionProps.onAfterLeave()
+
+    state.show()
+    await vi.runAllTimersAsync()
+
+    expect(state.showRef.value).toBe(true)
+    expect(state.renderRef.value).toBe(true)
+    expect(state.renderBackdropRef.value).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('removes the content and the backdrop on the frame after the leave', async () => {
+    vi.useFakeTimers()
+    const emit = vi.fn<(name: string, event: BvTriggerableEvent) => void>()
+    const {state, wrapper} = mountShowHide(emit, {}, true)
+
+    state.hide('ok')
+    await vi.advanceTimersByTimeAsync(1)
+    for (const hook of state.transitionProps.onAfterLeave as (() => void)[]) hook()
+    state.backdropTransitionProps.onAfterLeave()
+    expect(state.renderRef.value).toBe(true)
+    await vi.runAllTimersAsync()
+
+    expect(state.renderRef.value).toBe(false)
+    expect(state.renderBackdropRef.value).toBe(false)
+    wrapper.unmount()
+  })
 })

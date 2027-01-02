@@ -1003,4 +1003,29 @@ describe('dropdown', () => {
       expect($bbutton.props('size')).toBeUndefined()
     })
   })
+
+  it('shows the lazy content when the menu is opened again right after it is hidden', async () => {
+    let reopened = false
+    const wrapper = mount(BDropdown, {
+      attachTo: document.body,
+      props: {
+        lazy: true,
+        unmountLazy: true,
+        onHidden: () => {
+          if (reopened) return
+          reopened = true
+          // After the leave hooks, before the frame that removes the content
+          queueMicrotask(() => wrapper.get('button').element.click())
+        },
+      },
+      slots: {default: '<li class="item">Item</li>'},
+      global: {stubs: {transition: false}},
+    })
+    const toggle = wrapper.get('button').element
+    toggle.click()
+    await vi.waitFor(() => expect(wrapper.emitted('shown')).toHaveLength(1))
+    toggle.click()
+    await vi.waitFor(() => expect(wrapper.emitted('shown')).toHaveLength(2))
+    expect(wrapper.find('.item').exists()).toBe(true)
+  })
 })
